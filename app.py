@@ -289,9 +289,15 @@ with tab3:
     g["Bintang 1-2"] = g[1] + g[2]
     g["% bintang 1-2"] = g["Bintang 1-2"] / g.Ulasan * 100
 
-    # Inisialisasi state pilihan produk & kolom pencarian
+    # Inisialisasi state pilihan produk & versi key dataframe
     if "pilih_pi" not in st.session_state:
         st.session_state.pilih_pi = None
+    if "df_ver" not in st.session_state:
+        st.session_state.df_ver = 0
+
+    def tutup_panel():
+        st.session_state.pilih_pi = None
+        st.session_state.df_ver += 1
 
     # --- KARTU RINCIAN PRODUK (MUNCUL SAAT BARIS DIKLIK) ---
     if st.session_state.pilih_pi is not None and st.session_state.pilih_pi in g.index:
@@ -311,9 +317,7 @@ with tab3:
                     unsafe_allow_html=True,
                 )
             with h_kanan:
-                if st.button("Tutup rincian", key="tutup_rincian", use_container_width=True):
-                    st.session_state.pilih_pi = None
-                    st.rerun()
+                st.button("Tutup rincian", key="tutup_rincian", on_click=tutup_panel, use_container_width=True)
 
             m1, m2, m3 = st.columns(3)
             with m1:
@@ -388,7 +392,7 @@ with tab3:
             height=480,
             on_select="rerun",
             selection_mode="single-row",
-            key="tabel_produk_klik",
+            key=f"tabel_produk_klik_{st.session_state.df_ver}",
             column_config={
                 "Harga (Rp)": st.column_config.NumberColumn(format="Rp%d"),
                 "Rata-rata": st.column_config.NumberColumn(format="%.2f"),
