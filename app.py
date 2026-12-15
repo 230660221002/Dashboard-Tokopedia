@@ -86,22 +86,10 @@ Sumber: {meta['sumber']} (sudah dibersihkan)</p></div>""", unsafe_allow_html=Tru
 
 with st.container(border=True):
     pilih_kat = st.pills("Kategori produk", kat, selection_mode="multi", default=kat) or kat
-    c1, c2 = st.columns([1.1, 1.9])
+    c1, c2 = st.columns([1, 2])
     with c1:
-        st.markdown("<div style='font-size:0.85rem; font-weight:600; color:#5B6B7F; margin-bottom:4px;'>Periode ulasan (tahun)</div>", unsafe_allow_html=True)
-        col_y0, col_txt, col_y1 = st.columns([10, 5, 10])
-        tahun_opsi = sorted(cube.tahun.unique().tolist())
-        with col_y0:
-            y0 = st.selectbox("Dari", tahun_opsi, index=0, label_visibility="collapsed")
-        with col_txt:
-            st.markdown("<div style='text-align:center; padding-top:6px; color:#5B6B7F; font-size:0.9rem;'>sampai</div>", unsafe_allow_html=True)
-        with col_y1:
-            y1 = st.selectbox("Sampai", tahun_opsi, index=len(tahun_opsi)-1, label_visibility="collapsed")
-        
-        # Penanganan jika pilihan terbalik
-        if y0 > y1:
-            y0, y1 = y1, y0
-            
+        y0, y1 = st.slider("Periode ulasan (tahun)", int(cube.tahun.min()), int(cube.tahun.max()),
+                           (int(cube.tahun.min()), int(cube.tahun.max())))
     with c2:
         pilih_q = st.pills("Rentang harga produk", kuin, selection_mode="multi", default=kuin) or kuin
 
@@ -158,3 +146,82 @@ with tab1:
 
 with tab2:
     rows = []
+    for i, nama in enumerate(kat):
+        if i in ic:
+            nn, ng, av = ringkas(f[f.c == i])
+            if nn:
+                lo, hi = wilson(ng, nn)
+                rows.append({"Kategori": nama, "Ulasan": nn, "Rata-rata": av, "neg": ng / nn * 100,
+                             "lo": lo, "hi": hi})
+    if not rows:
+        st.info("Tidak ada data untuk filter ini.")
+    else:
+        t = pd.DataFrame(rows).sort_values("neg")
+        a, b = st.columns([3, 2])
+        with a.container(border=True):
+            st.markdown("**Persentase ulasan bintang 1-2 per kategori**")
+            st.markdown('<div class="cap">Warna menunjukkan tingkat keluhan (biru rendah, merah tinggi). Garis tipis = interval kepercayaan 95% (Wilson).</div>', unsafe_allow_html=True)
+            fig = go.Figure(go.Bar(
+                x=t.neg, y=[f"{k}  ({v:.2f}%)" for k, v in zip(t.Kategori, t.neg)], orientation="h",
+                marker=dict(color=t.neg, colorscale=SEV, cmin=0, cmax=max(t.neg.max(), 0.01), showscale=False),
+                error_x=dict(type="data", symmetric=False, array=t.hi - t.neg, arrayminus=t.neg - t.lo, color="#4A5568", thickness=1.2),
+                ))
+            fig.update_xaxes(ticksuffix="%")
+            st.plotly_chart(tata(fig, 380), width="stretch")
+        with b.container(border=True):
+            st.markdown("**Porsi ulasan per kategori**")
+            st.markdown('<div class="cap">Seberapa besar tiap kategori dalam data terfilter.</div>', unsafe_allow_html=True)
+            fig = px.pie(t, names="Kategori", values="Ulasan", hole=0.55,
+                         color_discrete_sequence=["#2F4B6E", "#41689A", "#7F9CC3", "#C2452D", "#E8896F", "#B8C2CF"])
+            fig.update_traces(textinfo="percent", textposition="outside")
+            st.plotly_chart(tata(fig, 380), width="stretch")
+
+        with st.container(border=True):
+            st.markdown("**Peta panas: kategori x tahun (% bintang 1-2)**")
+            st.markdown(f'<div class="cap">Sel dengan kurang dari {MIN_N} ulasan dikosongkan.</div>', unsafe_allow_html=True)
+            h = f.groupby(["c", "tahun"])[[1, 2, 3, 4, 5]].sum()
+            h["n"] = h.sum(axis=1); h["neg"] = (h[1] + h[2]) / h.n * 100
+            h.loc[h.n < MIN_N, "neg"] = None
+            piv = h["neg"].unstack("tahun")
+            piv.index = [kat[i] for i in piv.index]
+            fig = px.imshow(piv, aspect="auto", color_continuous_scale=SEV, text_auto=".1f",
+                            labels=dict(color="% negatif"))
+            fig.update_xaxes(side="top")
+            st.plotly_chart(tata(fig, 330), width="stretch")
+
+        t2 = t.sort_values("neg", ascending=False).rename(columns={"neg": "% bintang 1-2", "lo": "CI bawah", "hi": "CI atas"})
+        st.dataframe(t2, hide_index=True, width="stretch", column_config={
+            "Ulasan": st.column_config.NumberColumn(format="%d"),
+            "Rata-rata": st.column_config.NumberColumn(format="%.2f"),
+            "% bintang 1-2": st.column_config.ProgressColumn(format="%.2f%%", min_value=0, max_value=float(max(t2["% bintang 1-2"].max(), 1))),
+            "CI bawah": st.column_config.NumberColumn(format="%.2f%%"),
+            "CI atas": st.column_config.NumberColumn(format="%.2f%%")})
+
+with tab3:
+    cari = st.text_input("Cari nama produk", placeholder="ketik sebagian nama produk")
+    g = pt[pt.tahun.between(y0, y1)].groupby("pi")[[1, 2, 3, 4, 5]].sum()
+    g = g.join(prod[["nama", "c", "q", "harga"]])
+    g = g[g.c.isin(ic) & g.q.isin(iq)]
+    g["Ulasan"] = g[[1, 2, 3, 4, 5]].sum(axis=1)
+    g = g[g.Ulasan > 0].copy()
+    g["Rata-rata"] = sum(g[k] * k for k in range(1, 6)) / g.Ulasan
+    g["Bintang 1-2"] = g[1] + g[2]
+    g["% bintang 1-2"] = g["Bintang 1-2"] / g.Ulasan * 100
+    if cari:
+        g = g[g.nama.str.lower().str.contains(cari.lower(), regex=False)]
+    g["Catatan"] = ["n kecil" if x < PROD_MIN else "" for x in g.Ulasan]
+    out = g.assign(Kategori=g.c.map(lambda i: kat[i]))[
+        ["nama", "Kategori", "harga", "Ulasan", "Rata-rata", "Bintang 1-2", "% bintang 1-2", "Catatan"]
+    ].sort_values(["Bintang 1-2", "Ulasan"], ascending=False).rename(columns={"nama": "Produk", "harga": "Harga (Rp)"})
+    st.markdown(f'<div class="note">{len(out):,} produk. Diurutkan dari keluhan terbanyak. Produk dengan kurang dari {PROD_MIN} ulasan diberi catatan "n kecil" karena persentasenya tidak stabil.</div>', unsafe_allow_html=True)
+    st.write("")
+    st.dataframe(out.head(200), hide_index=True, width="stretch", height=520, column_config={
+        "Harga (Rp)": st.column_config.NumberColumn(format="%d"),
+        "Rata-rata": st.column_config.NumberColumn(format="%.2f"),
+        "% bintang 1-2": st.column_config.ProgressColumn(format="%.1f%%", min_value=0, max_value=100)})
+
+with st.expander("Kamus metrik"):
+    st.markdown("- **Negatif (1-2)**: persentase ulasan bintang 1 dan 2 dari seluruh ulasan terfilter.\n"
+                "- **CI 95% Wilson**: rentang kepercayaan proporsi, lebih stabil untuk sampel kecil.\n"
+                f"- Bulan dengan n < {MIN_N} tidak digambar; produk dengan n < {PROD_MIN} diberi catatan.\n"
+                "- Kuintil harga: lima kelompok harga produk dengan jumlah produk seimbang.")
