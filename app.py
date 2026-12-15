@@ -10,6 +10,7 @@ import streamlit as st
 st.set_page_config(page_title="Dasbor Ulasan Tokopedia", layout="wide")
 DATA = Path(__file__).parent / "data"
 MIN_N, PROD_MIN = 30, 10
+BASE, ALERT = "#2F4B6E", "#C2452D"
 
 
 @st.cache_data
@@ -47,19 +48,27 @@ kat, kuin = d["kategori"], d["kuintil_harga"]
 st.title("Dasbor Ulasan Tokopedia")
 st.caption(f"{d['meta']['baris']:,} ulasan, {d['meta']['tanggal_min']} s.d. {d['meta']['tanggal_maks']}")
 
-with st.sidebar:
-    st.header("Filter")
-    pilih_kat = st.multiselect("Kategori", kat, default=kat)
-    y0, y1 = st.slider("Periode (tahun)", int(cube.tahun.min()), int(cube.tahun.max()),
-                       (int(cube.tahun.min()), int(cube.tahun.max())))
-    pilih_q = st.multiselect("Kuintil harga", kuin, default=kuin)
+st.markdown("""<style>
+.block-container{padding-top:3.5rem;max-width:1200px}
+h1{font-size:1.7rem!important;color:#1E2A38}
+[data-testid="stMetric"]{background:#fff;border:1px solid #E1E7EF;border-radius:10px;padding:12px 16px}
+[data-testid="stMetricValue"]{color:#2F4B6E}
+</style>""", unsafe_allow_html=True)
+with st.container(border=True):
+    pilih_kat = st.pills("Kategori produk", kat, selection_mode="multi", default=kat) or kat
+    c1, c2 = st.columns([1, 2])
+    with c1:
+        y0, y1 = st.slider("Periode (tahun)", int(cube.tahun.min()), int(cube.tahun.max()),
+                           (int(cube.tahun.min()), int(cube.tahun.max())))
+    with c2:
+        pilih_q = st.pills("Rentang harga produk", kuin, selection_mode="multi", default=kuin) or kuin
 
 ic = [kat.index(k) for k in pilih_kat]
 iq = [kuin.index(k) for k in pilih_q]
 f = cube[cube.c.isin(ic) & cube.q.isin(iq) & cube.tahun.between(y0, y1)]
 n, neg, avg = ringkas(f)
 
-hal = st.tabs(["Ringkasan", "Kategori", "Produk"])
+hal = st.tabs(["1. Ringkasan", "2. Kategori", "3. Produk"])
 
 with hal[0]:
     if n == 0:
@@ -71,13 +80,13 @@ with hal[0]:
         lo, hi = wilson(neg, n)
         c.metric("Ulasan bintang 1-2", f"{neg / n * 100:.2f}%", help=f"CI 95% Wilson: {lo:.2f}% sampai {hi:.2f}%")
         dist = pd.DataFrame({"bintang": [1, 2, 3, 4, 5], "ulasan": [int(f[k].sum()) for k in range(1, 6)]})
-        st.plotly_chart(px.bar(dist, x="bintang", y="ulasan", title="Sebaran bintang"), width='stretch')
+        st.plotly_chart(px.bar(dist, x="bintang", y="ulasan", title="Sebaran bintang", color_discrete_sequence=[BASE]), width='stretch')
         bln = f.groupby("m")[[1, 2, 3, 4, 5]].sum()
         bln["n"] = bln.sum(axis=1)
         bln = bln[bln.n >= MIN_N]
         bln["neg%"] = (bln[1] + bln[2]) / bln.n * 100
         bln["tanggal"] = pd.to_datetime([f"{m // 12}-{m % 12 + 1:02d}-01" for m in bln.index])
-        st.plotly_chart(px.line(bln, x="tanggal", y="neg%", title=f"% bintang 1-2 per bulan (bulan dengan n < {MIN_N} tidak digambar)"),
+        st.plotly_chart(px.line(bln, x="tanggal", y="neg%", color_discrete_sequence=[ALERT], title=f"% bintang 1-2 per bulan (bulan dengan n < {MIN_N} tidak digambar)"),
                         width='stretch')
 
 with hal[1]:
@@ -92,7 +101,7 @@ with hal[1]:
                          "% bintang 1-2": round(ng / nn * 100, 2), "CI bawah": round(lo, 2), "CI atas": round(hi, 2)})
     if rows:
         t = pd.DataFrame(rows).sort_values("% bintang 1-2", ascending=False)
-        st.plotly_chart(px.bar(t, x="% bintang 1-2", y="Kategori", orientation="h",
+        st.plotly_chart(px.bar(t, x="% bintang 1-2", y="Kategori", orientation="h", color_discrete_sequence=[BASE],
                                error_x=t["CI atas"] - t["% bintang 1-2"],
                                error_x_minus=t["% bintang 1-2"] - t["CI bawah"]), width='stretch')
         st.dataframe(t, hide_index=True, width='stretch')
