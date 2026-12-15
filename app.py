@@ -16,6 +16,22 @@ iframe{border:0}
 
 DATA = Path(__file__).parent / "data"
 
+TEMA = """<style>
+#tema{position:fixed;top:10px;right:14px;z-index:99;border:1px solid var(--line);background:var(--panel);color:var(--ink);
+border-radius:999px;padding:6px 14px;font:600 13px system-ui,sans-serif;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+#tema:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+</style>
+<script>
+(function(){var r=document.documentElement,k='tema-dasbor',t='light';
+try{t=localStorage.getItem(k)||'light'}catch(e){}
+function set(v){t=v;r.setAttribute('data-theme',v);try{localStorage.setItem(k,v)}catch(e){}
+var b=document.getElementById('tema');if(b){b.textContent=v==='dark'?'\u2600 Mode terang':'\u263E Mode gelap';b.setAttribute('aria-pressed',v==='dark')}}
+r.setAttribute('data-theme',t);
+document.addEventListener('DOMContentLoaded',function(){var b=document.createElement('button');b.id='tema';b.type='button';
+b.onclick=function(){set(t==='dark'?'light':'dark')};document.body.appendChild(b);set(t)});
+})();
+</script>"""
+
 
 @st.cache_data
 def halaman() -> str:
@@ -27,8 +43,7 @@ def halaman() -> str:
             "return __f(u)};"
             "document.addEventListener('click',function(e){const a=e.target.closest&&e.target.closest('a[href^=\"#\"]');"
             "if(a){e.preventDefault();location.hash=a.getAttribute('href')}},true);</script>")
-    return html.replace("<script>", shim + "<script>", 1) if False else html.replace(
-        '<script src="https://cdnjs', shim + '<script src="https://cdnjs', 1)
+    return html.replace('<script src="https://cdnjs', TEMA + shim + '<script src="https://cdnjs', 1)
 
 
 components.html(halaman(), height=2400, scrolling=True)
