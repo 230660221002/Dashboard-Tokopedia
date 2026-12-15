@@ -29,7 +29,43 @@ header[data-testid="stHeader"]{background:transparent}
 [data-testid="stMetricLabel"] p{color:#5B6B7F;font-size:.82rem;font-weight:600;text-transform:uppercase;letter-spacing:.03em}
 [data-testid="stMetricValue"]{color:#1E2A38;font-weight:700}
 [data-testid="stVerticalBlockBorderWrapper"]{background:#fff;border-radius:12px}
-button[data-baseweb="tab"]{font-weight:600}
+
+/* Styling Pills Filter (Biru Solid saat aktif) */
+button[kind="pillsActive"]{
+ background-color:#2F4B6E !important;
+ color:#FFFFFF !important;
+ border-color:#2F4B6E !important;
+}
+button[kind="pillsActive"]:hover{
+ background-color:#1F3550 !important;
+ border-color:#1F3550 !important;
+}
+button[kind="pills"]{
+ border-color:#CBD5E1 !important;
+ color:#334155 !important;
+}
+button[kind="pills"]:hover{
+ border-color:#2F4B6E !important;
+ color:#2F4B6E !important;
+}
+
+/* Styling Tab Navigasi (Kotak Biru saat aktif, tanpa garis merah) */
+div[data-baseweb="tab-list"]{gap:8px;border-bottom:none !important}
+div[data-baseweb="tab-highlight"]{display:none !important}
+button[data-baseweb="tab"]{
+ font-weight:600;
+ background-color:#FFFFFF;
+ border:1px solid #E1E7EF !important;
+ border-radius:8px !important;
+ padding:8px 18px !important;
+ color:#475569 !important;
+}
+button[data-baseweb="tab"][aria-selected="true"]{
+ background-color:#2F4B6E !important;
+ color:#FFFFFF !important;
+ border-color:#2F4B6E !important;
+}
+
 .cap{color:#5B6B7F;font-size:.85rem;margin:-6px 0 6px 0}
 .note{border-left:4px solid #C2452D;background:#FDF3F0;padding:10px 14px;border-radius:6px;color:#4a2a22;font-size:.9rem}
 .kamus-grid{display:grid;grid-template-columns:210px 1fr;gap:10px 20px;font-size:.9rem;line-height:1.45}
