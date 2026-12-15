@@ -185,14 +185,14 @@ function render(){
   for(const p of['ringkasan','kategori','produk'])document.getElementById('p-'+p).hidden=p!==state.page;
   const rows=cubeRows(),st=stats(sumR(rows,3));
   document.getElementById('fsum').textContent=f1(st.n)+' ulasan sesuai filter';
-  Chart.defaults.animation=matchMedia('(prefers-reduced-motion: reduce)').matches?false:{duration:400};Chart.defaults.color=css('--muted');Chart.defaults.borderColor=css('--line');Chart.defaults.font.family="Inter,system-ui,sans-serif";
+  Chart.defaults.animation=false;Chart.defaults.color=css('--muted');Chart.defaults.borderColor=css('--line');Chart.defaults.font.family="Inter,system-ui,sans-serif";
   if(state.page==='ringkasan')renderRingkasan(rows,st);
   if(state.page==='kategori')renderKategori(rows);
   if(state.page==='produk')renderProduk();
   renderProof(rows,st);
 }
 function setEmpty(id,e){document.getElementById(id).classList.toggle('is-empty',e)}
-function mk(id,cfg){if(charts[id])charts[id].destroy();charts[id]=new Chart(document.getElementById(id),cfg)}
+function mk(id,cfg){if(charts[id]){try{charts[id].stop()}catch(e){}charts[id].destroy();delete charts[id]}charts[id]=new Chart(document.getElementById(id),cfg)}
 
 // ---------- Halaman 1 ----------
 function renderRingkasan(rows,st){
@@ -223,7 +223,7 @@ function renderKategori(rows){
   const ci=idx.map(i=>wilson(ca[i].neg,ca[i].n));
   const whisk={id:'whisk',afterDatasetsDraw(ch){const{ctx,scales:{x}}=ch;const m=ch.getDatasetMeta(0);ctx.save();ctx.strokeStyle=css('--ink');ctx.lineWidth=1;idx.forEach((i,j)=>{const y=m.data[j].y,a=x.getPixelForValue(ci[j][0]),b=x.getPixelForValue(ci[j][1]);ctx.beginPath();ctx.moveTo(a,y);ctx.lineTo(b,y);ctx.moveTo(a,y-4);ctx.lineTo(a,y+4);ctx.moveTo(b,y-4);ctx.lineTo(b,y+4);ctx.stroke()});ctx.restore()}};
   mk('cKat',{type:'bar',data:{labels:idx.map(i=>D.kategori[i]),datasets:[{data:idx.map(i=>ca[i].neg/ca[i].n*100),backgroundColor:idx.map((i,j)=>j<2?css('--alert'):css('--base')),borderRadius:3}]},
-    options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,onClick:(e,els)=>{if(els.length){const i=idx[els[0].index];state.cats=new Set([i]);state.prod=null;syncChips();go('produk')}},
+    options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,onClick:(e,els)=>{if(els.length){const i=idx[els[0].index];state.cats=new Set([i]);state.prod=null;syncChips();setTimeout(()=>go('produk'),0)}},
       onHover:(e,els)=>{e.native.target.style.cursor=els.length?'pointer':'default'},
       plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>{const i=idx[c.dataIndex],s=ca[i],w=ci[c.dataIndex];return[pct(s.neg/s.n*100)+' negatif ('+f1(s.neg)+' dari '+f1(s.n)+' ulasan)','Interval 95%: '+pct(w[0])+' sampai '+pct(w[1]),'Rata-rata rating '+num(s.avg)]},afterLabel:c=>ca[idx[c.dataIndex]].n<MIN_N?'Sampel kecil (n<'+MIN_N+')':'Klik untuk telusuri produk'}}},
       scales:{x:{beginAtZero:true,max:Math.ceil(Math.max(...ci.map(c=>c[1]))*1.08*10)/10,ticks:{callback:v=>v+'%'}},y:{grid:{display:false}}}},plugins:[whisk]});
