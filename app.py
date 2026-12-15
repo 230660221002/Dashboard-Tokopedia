@@ -18,6 +18,9 @@ STAR = {1: "#C2452D", 2: "#E8896F", 3: "#C5CDD8", 4: "#7F9CC3", 5: "#2F4B6E"}
 SEV = [[0, "#7F9CC3"], [0.5, "#F2C48D"], [1, "#C2452D"]]
 
 st.markdown("""<style>
+:root {
+ --primary-color: #2F4B6E;
+}
 .block-container{padding-top:1.2rem;max-width:1280px}
 header[data-testid="stHeader"]{background:transparent}
 .hero{background:linear-gradient(120deg,#1F3550 0%,#2F4B6E 60%,#41689A 100%);color:#fff;border-radius:14px;
@@ -30,7 +33,7 @@ header[data-testid="stHeader"]{background:transparent}
 [data-testid="stMetricValue"]{color:#1E2A38;font-weight:700}
 [data-testid="stVerticalBlockBorderWrapper"]{background:#fff;border-radius:12px}
 
-/* Styling Pills Filter (Biru Solid saat aktif) */
+/* Styling Pills Filter (Biru Solid saat aktif, Putih saat tidak aktif) */
 button[data-testid="stBaseButton-pillsActive"],
 button[kind="pillsActive"] {
  background-color: #2F4B6E !important;
@@ -80,6 +83,16 @@ button[data-baseweb="tab"][aria-selected="true"]{
  background-color:#2F4B6E !important;
  color:#FFFFFF !important;
  border-color:#2F4B6E !important;
+}
+button[data-baseweb="tab"][aria-selected="true"] p{
+ color:#FFFFFF !important;
+}
+
+/* Hilangkan outline merah pada input fokus */
+div[data-baseweb="select"] > div:focus-within,
+div[data-baseweb="input"] > div:focus-within {
+ border-color: #2F4B6E !important;
+ box-shadow: 0 0 0 1px #2F4B6E !important;
 }
 
 .cap{color:#5B6B7F;font-size:.85rem;margin:-6px 0 6px 0}
