@@ -31,22 +31,38 @@ header[data-testid="stHeader"]{background:transparent}
 [data-testid="stVerticalBlockBorderWrapper"]{background:#fff;border-radius:12px}
 
 /* Styling Pills Filter (Biru Solid saat aktif) */
-button[kind="pillsActive"]{
- background-color:#2F4B6E !important;
- color:#FFFFFF !important;
- border-color:#2F4B6E !important;
+button[data-testid="stBaseButton-pillsActive"],
+button[kind="pillsActive"] {
+ background-color: #2F4B6E !important;
+ color: #FFFFFF !important;
+ border-color: #2F4B6E !important;
 }
-button[kind="pillsActive"]:hover{
- background-color:#1F3550 !important;
- border-color:#1F3550 !important;
+button[data-testid="stBaseButton-pillsActive"] p,
+button[kind="pillsActive"] p {
+ color: #FFFFFF !important;
 }
-button[kind="pills"]{
- border-color:#CBD5E1 !important;
- color:#334155 !important;
+button[data-testid="stBaseButton-pillsActive"]:hover,
+button[kind="pillsActive"]:hover {
+ background-color: #1F3550 !important;
+ border-color: #1F3550 !important;
 }
-button[kind="pills"]:hover{
- border-color:#2F4B6E !important;
- color:#2F4B6E !important;
+button[data-testid="stBaseButton-pills"],
+button[kind="pills"] {
+ background-color: #FFFFFF !important;
+ border-color: #CBD5E1 !important;
+ color: #334155 !important;
+}
+button[data-testid="stBaseButton-pills"] p,
+button[kind="pills"] p {
+ color: #334155 !important;
+}
+button[data-testid="stBaseButton-pills"]:hover,
+button[kind="pills"]:hover {
+ border-color: #2F4B6E !important;
+}
+button[data-testid="stBaseButton-pills"]:hover p,
+button[kind="pills"]:hover p {
+ color: #2F4B6E !important;
 }
 
 /* Styling Tab Navigasi (Kotak Biru saat aktif, tanpa garis merah) */
