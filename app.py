@@ -27,3 +27,134 @@ header[data-testid="stHeader"]{background:transparent}
  box-shadow:0 1px 2px rgba(20,40,70,.05)}
 [data-testid="stMetricLabel"] p{color:#5B6B7F;font-size:.82rem;font-weight:600;text-transform:uppercase;letter-spacing:.03em}
 [data-testid="stMetricValue"]{color:#1E2A38;font-weight:700}
+[data-testid="stVerticalBlockBorderWrapper"]{background:#fff;border-radius:12px}
+button[data-baseweb="tab"]{font-weight:600}
+.cap{color:#5B6B7F;font-size:.85rem;margin:-6px 0 6px 0}
+.note{border-left:4px solid #C2452D;background:#FDF3F0;padding:10px 14px;border-radius:6px;color:#4a2a22;font-size:.9rem}
+</style>""", unsafe_allow_html=True)
+
+
+@st.cache_data
+def muat():
+    d = json.loads((DATA / "data.json").read_text(encoding="utf-8"))
+    p = json.loads((DATA / "produk.json").read_text(encoding="utf-8"))
+    cube = pd.DataFrame(d["cube"], columns=["c", "m", "q", 1, 2, 3, 4, 5])
+    cube["tahun"] = cube["m"] // 12
+    prod = pd.DataFrame(p["produk"], columns=["id", "nama", "c", "q", "harga", "terjual", "toko"])
+    pt = pd.DataFrame(p["produk_tahun"], columns=["pi", "tahun", 1, 2, 3, 4, 5])
+    return d, cube, prod, pt
+
+
+def ringkas(df):
+    n = int(df[[1, 2, 3, 4, 5]].sum().sum())
+    neg = int(df[1].sum() + df[2].sum())
+    tot = sum(int(df[k].sum()) * k for k in range(1, 6))
+    return n, neg, (tot / n if n else 0.0)
+
+
+def wilson(k, n, z=1.96):
+    if n == 0:
+        return 0.0, 0.0
+    p = k / n
+    d = 1 + z * z / n
+    c = (p + z * z / (2 * n)) / d
+    h = z * ((p * (1 - p) / n + z * z / (4 * n * n)) ** 0.5) / d
+    return max(0, c - h) * 100, (c + h) * 100
+
+
+def tata(fig, h=380):
+    fig.update_layout(height=h, margin=dict(l=10, r=10, t=30, b=10), plot_bgcolor="rgba(0,0,0,0)",
+                      paper_bgcolor="rgba(0,0,0,0)", font=dict(family="Inter, sans-serif", size=13),
+                      legend=dict(orientation="h", y=-0.15))
+    fig.update_xaxes(gridcolor="rgba(130,140,155,.25)", zeroline=False)
+    fig.update_yaxes(gridcolor="rgba(130,140,155,.25)", zeroline=False)
+    return fig
+
+
+d, cube, prod, pt = muat()
+import re
+def _rp(m):
+    v = float(m.group(1).replace(",", "."))
+    return "Rp" + (f"{v:,.0f}".replace(",", ".")) + " rb"
+kat = d["kategori"]
+kuin = [re.sub(r"Rp([\d,.]+) rb", _rp, x) for x in d["kuintil_harga"]]
+meta = d["meta"]
+
+st.markdown(f"""<div class="hero"><h1>Dasbor Ulasan Tokopedia</h1>
+<p>{meta['baris']:,} ulasan pembeli &middot; {meta['tanggal_min']} s.d. {meta['tanggal_maks']} &middot;
+Sumber: {meta['sumber']} (sudah dibersihkan)</p></div>""", unsafe_allow_html=True)
+
+with st.container(border=True):
+    pilih_kat = st.pills("Kategori produk", kat, selection_mode="multi", default=kat) or kat
+    c1, c2 = st.columns([1.1, 1.9])
+    with c1:
+        st.markdown("<div style='font-size:0.85rem; font-weight:600; color:#5B6B7F; margin-bottom:4px;'>Periode ulasan (tahun)</div>", unsafe_allow_html=True)
+        col_y0, col_txt, col_y1 = st.columns([10, 5, 10])
+        tahun_opsi = sorted(cube.tahun.unique().tolist())
+        with col_y0:
+            y0 = st.selectbox("Dari", tahun_opsi, index=0, label_visibility="collapsed")
+        with col_txt:
+            st.markdown("<div style='text-align:center; padding-top:6px; color:#5B6B7F; font-size:0.9rem;'>sampai</div>", unsafe_allow_html=True)
+        with col_y1:
+            y1 = st.selectbox("Sampai", tahun_opsi, index=len(tahun_opsi)-1, label_visibility="collapsed")
+        
+        # Penanganan jika pilihan terbalik
+        if y0 > y1:
+            y0, y1 = y1, y0
+            
+    with c2:
+        pilih_q = st.pills("Rentang harga produk", kuin, selection_mode="multi", default=kuin) or kuin
+
+ic = [kat.index(k) for k in pilih_kat]
+iq = [kuin.index(k) for k in pilih_q]
+f = cube[cube.c.isin(ic) & cube.q.isin(iq) & cube.tahun.between(y0, y1)]
+n, neg, avg = ringkas(f)
+st.caption(f"{n:,} ulasan sesuai filter")
+
+tab1, tab2, tab3 = st.tabs(["Ringkasan", "Kategori", "Produk"])
+
+with tab1:
+    if n == 0:
+        st.info("Tidak ada ulasan untuk kombinasi filter ini. Longgarkan filter di atas.")
+    else:
+        neu = int(f[3].sum()); pos = int(f[4].sum() + f[5].sum())
+        k = st.columns(5)
+        k[0].metric("Ulasan", f"{n:,}")
+        k[1].metric("Rata-rata rating", f"{avg:.2f}")
+        k[2].metric("Negatif (1-2)", f"{neg / n * 100:.2f}%")
+        k[3].metric("Netral (3)", f"{neu / n * 100:.2f}%")
+        k[4].metric("Positif (4-5)", f"{pos / n * 100:.2f}%")
+        lo, hi = wilson(neg, n)
+        st.caption(f"Interval kepercayaan 95% (Wilson) untuk % negatif: {lo:.2f}% sampai {hi:.2f}%")
+
+        a, b = st.columns([3, 2])
+        with a.container(border=True):
+            st.markdown("**Tren bulanan: persentase ulasan bintang 1-2**")
+            st.markdown(f'<div class="cap">Bulan dengan kurang dari {MIN_N} ulasan tidak digambar.</div>', unsafe_allow_html=True)
+            bln = f.groupby("m")[[1, 2, 3, 4, 5]].sum()
+            bln["n"] = bln.sum(axis=1)
+            bln = bln[bln.n >= MIN_N].copy()
+            bln["neg"] = (bln[1] + bln[2]) / bln.n * 100
+            bln["tanggal"] = pd.to_datetime([f"{m // 12}-{m % 12 + 1:02d}-01" for m in bln.index])
+            bln["rata"] = bln.neg.rolling(6, min_periods=3).mean()
+            fig = go.Figure()
+            fig.add_bar(x=bln.tanggal, y=bln.n, name="Jumlah ulasan", marker_color="rgba(127,156,195,.35)", yaxis="y2")
+            fig.add_scatter(x=bln.tanggal, y=bln.neg, name="% negatif", mode="lines+markers",
+                            line=dict(color=RED, width=2), marker=dict(size=5))
+            fig.add_scatter(x=bln.tanggal, y=bln.rata, name="Rata-rata bergerak 6 bulan", mode="lines",
+                            line=dict(color=NAVY, width=3, dash="dot"))
+            fig.update_layout(yaxis=dict(title="% negatif", ticksuffix="%"),
+                              yaxis2=dict(overlaying="y", side="right", showgrid=False, title="ulasan"))
+            st.plotly_chart(tata(fig, 400), width="stretch")
+        with b.container(border=True):
+            st.markdown("**Sebaran bintang**")
+            st.markdown('<div class="cap">Jumlah ulasan per bintang.</div>', unsafe_allow_html=True)
+            dist = pd.DataFrame({"Bintang": [f"{i} bintang" for i in range(1, 6)],
+                                 "Ulasan": [int(f[i].sum()) for i in range(1, 6)]})
+            fig = go.Figure(go.Pie(labels=dist.Bintang, values=dist.Ulasan, hole=0.58, sort=False,
+                                   marker=dict(colors=[STAR[i] for i in range(1, 6)]),
+                                   textinfo="percent", textposition="outside"))
+            st.plotly_chart(tata(fig, 400), width="stretch")
+
+with tab2:
+    rows = []
