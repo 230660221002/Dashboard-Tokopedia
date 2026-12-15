@@ -280,27 +280,129 @@ with tab2:
             "CI atas": st.column_config.NumberColumn(format="%.2f%%")})
 
 with tab3:
-    cari = st.text_input("Cari nama produk", placeholder="ketik sebagian nama produk")
     g = pt[pt.tahun.between(y0, y1)].groupby("pi")[[1, 2, 3, 4, 5]].sum()
-    g = g.join(prod[["nama", "c", "q", "harga"]])
+    g = g.join(prod[["nama", "c", "q", "harga", "terjual", "toko"]])
     g = g[g.c.isin(ic) & g.q.isin(iq)]
     g["Ulasan"] = g[[1, 2, 3, 4, 5]].sum(axis=1)
     g = g[g.Ulasan > 0].copy()
     g["Rata-rata"] = sum(g[k] * k for k in range(1, 6)) / g.Ulasan
     g["Bintang 1-2"] = g[1] + g[2]
     g["% bintang 1-2"] = g["Bintang 1-2"] / g.Ulasan * 100
-    if cari:
-        g = g[g.nama.str.lower().str.contains(cari.lower(), regex=False)]
-    g["Catatan"] = ["n kecil" if x < PROD_MIN else "" for x in g.Ulasan]
-    out = g.assign(Kategori=g.c.map(lambda i: kat[i]))[
-        ["nama", "Kategori", "harga", "Ulasan", "Rata-rata", "Bintang 1-2", "% bintang 1-2", "Catatan"]
-    ].sort_values(["Bintang 1-2", "Ulasan"], ascending=False).rename(columns={"nama": "Produk", "harga": "Harga (Rp)"})
-    st.markdown(f'<div class="note">{len(out):,} produk. Diurutkan dari keluhan terbanyak. Produk dengan kurang dari {PROD_MIN} ulasan diberi catatan "n kecil" karena persentasenya tidak stabil.</div>', unsafe_allow_html=True)
-    st.write("")
-    st.dataframe(out.head(200), hide_index=True, use_container_width=True, height=520, column_config={
-        "Harga (Rp)": st.column_config.NumberColumn(format="%d"),
-        "Rata-rata": st.column_config.NumberColumn(format="%.2f"),
-        "% bintang 1-2": st.column_config.ProgressColumn(format="%.1f%%", min_value=0, max_value=100)})
+
+    # Inisialisasi state pilihan produk & kolom pencarian
+    if "pilih_pi" not in st.session_state:
+        st.session_state.pilih_pi = None
+
+    # --- KARTU RINCIAN PRODUK (MUNCUL SAAT BARIS DIKLIK) ---
+    if st.session_state.pilih_pi is not None and st.session_state.pilih_pi in g.index:
+        row_p = g.loc[st.session_state.pilih_pi]
+        with st.container(border=True):
+            h_kiri, h_kanan = st.columns([5, 1])
+            with h_kiri:
+                st.markdown(f"<div style='font-size:1.1rem; font-weight:700; color:#1E2A38;'>{row_p['nama']}</div>", unsafe_allow_html=True)
+                harga_fmt = f"Rp{int(row_p['harga']):,}".replace(",", ".")
+                terjual_fmt = f"{int(row_p['terjual']):,}".replace(",", ".")
+                url_tokped = f"https://www.tokopedia.com/search?st=product&q={row_p['nama'].replace(' ', '%20')}"
+                st.markdown(
+                    f"<div style='font-size:0.85rem; color:#5B6B7F; margin-bottom:12px;'>"
+                    f"{kat[int(row_p['c'])]} &middot; {harga_fmt} &middot; terjual {terjual_fmt} &middot; toko {int(row_p['toko'])} &middot; "
+                    f"<a href='{url_tokped}' target='_blank' style='color:#2563EB; text-decoration:underline;'>cari di Tokopedia</a>"
+                    f"</div>",
+                    unsafe_allow_html=True,
+                )
+            with h_kanan:
+                if st.button("Tutup rincian", key="tutup_rincian", use_container_width=True):
+                    st.session_state.pilih_pi = None
+                    st.rerun()
+
+            m1, m2, m3 = st.columns(3)
+            with m1:
+                st.markdown(f"<div style='font-size:1.6rem; font-weight:700; color:#1E2A38;'>{int(row_p['Ulasan']):,}</div>"
+                            f"<div style='font-size:0.82rem; color:#5B6B7F;'>Ulasan (periode terpilih)</div>", unsafe_allow_html=True)
+            with m2:
+                st.markdown(f"<div style='font-size:1.6rem; font-weight:700; color:#1E2A38;'>{row_p['Rata-rata']:.2f}".replace(".", ",") + "</div>"
+                            f"<div style='font-size:0.82rem; color:#5B6B7F;'>Rata-rata rating</div>", unsafe_allow_html=True)
+            with m3:
+                st.markdown(f"<div style='font-size:1.6rem; font-weight:700; color:#1E2A38;'>{row_p['% bintang 1-2']:.1f}%".replace(".", ",") + "</div>"
+                            f"<div style='font-size:0.82rem; color:#5B6B7F;'>% bintang 1-2</div>", unsafe_allow_html=True)
+
+            # Grafik batang sebaran bintang 1 - 5
+            bintang_x = [1, 2, 3, 4, 5]
+            bintang_y = [int(row_p[b]) for b in bintang_x]
+            fig_bar = go.Figure(go.Bar(
+                x=bintang_x,
+                y=bintang_y,
+                marker_color=[STAR[b] for b in bintang_x],
+                width=0.65,
+                text=bintang_y,
+                textposition="none",
+                hovertemplate="Bintang %{x}: %{y} ulasan<extra></extra>",
+            ))
+            fig_bar.update_layout(
+                height=210,
+                margin=dict(l=10, r=10, t=16, b=10),
+                plot_bgcolor="rgba(0,0,0,0)",
+                paper_bgcolor="rgba(0,0,0,0)",
+                xaxis=dict(title="Bintang", tickmode="linear", tick0=1, dtick=1, showgrid=False),
+                yaxis=dict(title="", rangemode="tozero", gridcolor="rgba(130,140,155,.25)"),
+                showlegend=False,
+            )
+            st.plotly_chart(fig_bar, use_container_width=True)
+
+    # --- CONTAINER TABEL PRODUK ---
+    with st.container(border=True):
+        t_kiri, t_kanan = st.columns([2.5, 1])
+        with t_kanan:
+            cari = st.text_input("Cari nama produk", placeholder="Cari nama produk", label_visibility="collapsed")
+
+        g_view = g.copy()
+        if cari:
+            g_view = g_view[g_view.nama.str.lower().str.contains(cari.lower(), regex=False)]
+
+        tot_produk = len(g_view)
+        tot_ulasan_p = int(g_view["Ulasan"].sum())
+        tot_neg_p = int(g_view["Bintang 1-2"].sum())
+
+        with t_kiri:
+            st.markdown("<div style='font-size:1.05rem; font-weight:700; color:#1E2A38;'>Produk dengan keluhan terbanyak</div>", unsafe_allow_html=True)
+            st.markdown(
+                f"<div style='font-size:0.84rem; color:#5B6B7F;'>"
+                f"{tot_produk:,}".replace(",", ".") + f" produk, {tot_ulasan_p:,}".replace(",", ".") +
+                f" ulasan, {tot_neg_p:,}".replace(",", ".") + " berbintang 1-2. Menampilkan 200 teratas. Klik baris untuk rincian."
+                f"</div>",
+                unsafe_allow_html=True,
+            )
+
+        g_view["Catatan"] = ["n kecil" if x < PROD_MIN else "" for x in g_view.Ulasan]
+        out_df = g_view.assign(Kategori=g_view.c.map(lambda i: kat[i]))[
+            ["nama", "Kategori", "harga", "Ulasan", "Rata-rata", "Bintang 1-2", "% bintang 1-2", "Catatan"]
+        ].sort_values(["Bintang 1-2", "Ulasan"], ascending=False).head(200)
+
+        pi_list = out_df.index.tolist()
+        out_tampil = out_df.rename(columns={"nama": "Produk", "harga": "Harga (Rp)"})
+
+        event = st.dataframe(
+            out_tampil,
+            hide_index=True,
+            use_container_width=True,
+            height=480,
+            on_select="rerun",
+            selection_mode="single-row",
+            key="tabel_produk_klik",
+            column_config={
+                "Harga (Rp)": st.column_config.NumberColumn(format="Rp%d"),
+                "Rata-rata": st.column_config.NumberColumn(format="%.2f"),
+                "% bintang 1-2": st.column_config.ProgressColumn(format="%.1f%%", min_value=0, max_value=100),
+            },
+        )
+
+        # Tangkap indeks baris yang diklik pengguna
+        if event and event.selection.rows:
+            idx_baris = event.selection.rows[0]
+            pi_terpilih = pi_list[idx_baris]
+            if st.session_state.pilih_pi != pi_terpilih:
+                st.session_state.pilih_pi = pi_terpilih
+                st.rerun()
 
 # Bukti konsistensi angka
 g_konsisten = pt[pt.tahun.between(y0, y1)].groupby("pi")[[1, 2, 3, 4, 5]].sum()
