@@ -1,6 +1,7 @@
 """Dasbor Ulasan Tokopedia (Streamlit native).
 Data: data/data.json dan data/produk.json (dibangun bangun_data_dasbor.py dari tokopedia_product_reviews_2025.csv)."""
 import json
+import re
 from pathlib import Path
 
 import pandas as pd
@@ -31,6 +32,8 @@ header[data-testid="stHeader"]{background:transparent}
 button[data-baseweb="tab"]{font-weight:600}
 .cap{color:#5B6B7F;font-size:.85rem;margin:-6px 0 6px 0}
 .note{border-left:4px solid #C2452D;background:#FDF3F0;padding:10px 14px;border-radius:6px;color:#4a2a22;font-size:.9rem}
+.kamus-grid{display:grid;grid-template-columns:210px 1fr;gap:10px 20px;font-size:.9rem;line-height:1.45}
+.kamus-term{font-weight:700}
 </style>""", unsafe_allow_html=True)
 
 
@@ -71,11 +74,12 @@ def tata(fig, h=380):
     return fig
 
 
-d, cube, prod, pt = muat()
-import re
 def _rp(m):
     v = float(m.group(1).replace(",", "."))
     return "Rp" + (f"{v:,.0f}".replace(",", ".")) + " rb"
+
+
+d, cube, prod, pt = muat()
 kat = d["kategori"]
 kuin = [re.sub(r"Rp([\d,.]+) rb", _rp, x) for x in d["kuintil_harga"]]
 meta = d["meta"]
@@ -86,10 +90,21 @@ Sumber: {meta['sumber']} (sudah dibersihkan)</p></div>""", unsafe_allow_html=Tru
 
 with st.container(border=True):
     pilih_kat = st.pills("Kategori produk", kat, selection_mode="multi", default=kat) or kat
-    c1, c2 = st.columns([1, 2])
+    c1, c2 = st.columns([1.1, 1.9])
     with c1:
-        y0, y1 = st.slider("Periode ulasan (tahun)", int(cube.tahun.min()), int(cube.tahun.max()),
-                           (int(cube.tahun.min()), int(cube.tahun.max())))
+        st.markdown("<div style='font-size:0.85rem; font-weight:600; color:#5B6B7F; margin-bottom:4px;'>Periode ulasan (tahun)</div>", unsafe_allow_html=True)
+        col_y0, col_txt, col_y1 = st.columns([10, 5, 10])
+        tahun_opsi = sorted(cube.tahun.unique().tolist())
+        with col_y0:
+            y0 = st.selectbox("Dari", tahun_opsi, index=0, label_visibility="collapsed")
+        with col_txt:
+            st.markdown("<div style='text-align:center; padding-top:6px; color:#5B6B7F; font-size:0.9rem;'>sampai</div>", unsafe_allow_html=True)
+        with col_y1:
+            y1 = st.selectbox("Sampai", tahun_opsi, index=len(tahun_opsi) - 1, label_visibility="collapsed")
+
+        if y0 > y1:
+            y0, y1 = y1, y0
+
     with c2:
         pilih_q = st.pills("Rentang harga produk", kuin, selection_mode="multi", default=kuin) or kuin
 
@@ -105,7 +120,8 @@ with tab1:
     if n == 0:
         st.info("Tidak ada ulasan untuk kombinasi filter ini. Longgarkan filter di atas.")
     else:
-        neu = int(f[3].sum()); pos = int(f[4].sum() + f[5].sum())
+        neu = int(f[3].sum())
+        pos = int(f[4].sum() + f[5].sum())
         k = st.columns(5)
         k[0].metric("Ulasan", f"{n:,}")
         k[1].metric("Rata-rata rating", f"{avg:.2f}")
@@ -133,7 +149,7 @@ with tab1:
                             line=dict(color=NAVY, width=3, dash="dot"))
             fig.update_layout(yaxis=dict(title="% negatif", ticksuffix="%"),
                               yaxis2=dict(overlaying="y", side="right", showgrid=False, title="ulasan"))
-            st.plotly_chart(tata(fig, 400), width="stretch")
+            st.plotly_chart(tata(fig, 400), use_container_width=True)
         with b.container(border=True):
             st.markdown("**Sebaran bintang**")
             st.markdown('<div class="cap">Jumlah ulasan per bintang.</div>', unsafe_allow_html=True)
@@ -142,7 +158,7 @@ with tab1:
             fig = go.Figure(go.Pie(labels=dist.Bintang, values=dist.Ulasan, hole=0.58, sort=False,
                                    marker=dict(colors=[STAR[i] for i in range(1, 6)]),
                                    textinfo="percent", textposition="outside"))
-            st.plotly_chart(tata(fig, 400), width="stretch")
+            st.plotly_chart(tata(fig, 400), use_container_width=True)
 
 with tab2:
     rows = []
@@ -165,32 +181,33 @@ with tab2:
                 x=t.neg, y=[f"{k}  ({v:.2f}%)" for k, v in zip(t.Kategori, t.neg)], orientation="h",
                 marker=dict(color=t.neg, colorscale=SEV, cmin=0, cmax=max(t.neg.max(), 0.01), showscale=False),
                 error_x=dict(type="data", symmetric=False, array=t.hi - t.neg, arrayminus=t.neg - t.lo, color="#4A5568", thickness=1.2),
-                ))
+            ))
             fig.update_xaxes(ticksuffix="%")
-            st.plotly_chart(tata(fig, 380), width="stretch")
+            st.plotly_chart(tata(fig, 380), use_container_width=True)
         with b.container(border=True):
             st.markdown("**Porsi ulasan per kategori**")
             st.markdown('<div class="cap">Seberapa besar tiap kategori dalam data terfilter.</div>', unsafe_allow_html=True)
             fig = px.pie(t, names="Kategori", values="Ulasan", hole=0.55,
                          color_discrete_sequence=["#2F4B6E", "#41689A", "#7F9CC3", "#C2452D", "#E8896F", "#B8C2CF"])
             fig.update_traces(textinfo="percent", textposition="outside")
-            st.plotly_chart(tata(fig, 380), width="stretch")
+            st.plotly_chart(tata(fig, 380), use_container_width=True)
 
         with st.container(border=True):
             st.markdown("**Peta panas: kategori x tahun (% bintang 1-2)**")
             st.markdown(f'<div class="cap">Sel dengan kurang dari {MIN_N} ulasan dikosongkan.</div>', unsafe_allow_html=True)
             h = f.groupby(["c", "tahun"])[[1, 2, 3, 4, 5]].sum()
-            h["n"] = h.sum(axis=1); h["neg"] = (h[1] + h[2]) / h.n * 100
+            h["n"] = h.sum(axis=1)
+            h["neg"] = (h[1] + h[2]) / h.n * 100
             h.loc[h.n < MIN_N, "neg"] = None
             piv = h["neg"].unstack("tahun")
             piv.index = [kat[i] for i in piv.index]
             fig = px.imshow(piv, aspect="auto", color_continuous_scale=SEV, text_auto=".1f",
                             labels=dict(color="% negatif"))
             fig.update_xaxes(side="top")
-            st.plotly_chart(tata(fig, 330), width="stretch")
+            st.plotly_chart(tata(fig, 330), use_container_width=True)
 
         t2 = t.sort_values("neg", ascending=False).rename(columns={"neg": "% bintang 1-2", "lo": "CI bawah", "hi": "CI atas"})
-        st.dataframe(t2, hide_index=True, width="stretch", column_config={
+        st.dataframe(t2, hide_index=True, use_container_width=True, column_config={
             "Ulasan": st.column_config.NumberColumn(format="%d"),
             "Rata-rata": st.column_config.NumberColumn(format="%.2f"),
             "% bintang 1-2": st.column_config.ProgressColumn(format="%.2f%%", min_value=0, max_value=float(max(t2["% bintang 1-2"].max(), 1))),
@@ -215,13 +232,56 @@ with tab3:
     ].sort_values(["Bintang 1-2", "Ulasan"], ascending=False).rename(columns={"nama": "Produk", "harga": "Harga (Rp)"})
     st.markdown(f'<div class="note">{len(out):,} produk. Diurutkan dari keluhan terbanyak. Produk dengan kurang dari {PROD_MIN} ulasan diberi catatan "n kecil" karena persentasenya tidak stabil.</div>', unsafe_allow_html=True)
     st.write("")
-    st.dataframe(out.head(200), hide_index=True, width="stretch", height=520, column_config={
+    st.dataframe(out.head(200), hide_index=True, use_container_width=True, height=520, column_config={
         "Harga (Rp)": st.column_config.NumberColumn(format="%d"),
         "Rata-rata": st.column_config.NumberColumn(format="%.2f"),
         "% bintang 1-2": st.column_config.ProgressColumn(format="%.1f%%", min_value=0, max_value=100)})
 
-with st.expander("Kamus metrik"):
-    st.markdown("- **Negatif (1-2)**: persentase ulasan bintang 1 dan 2 dari seluruh ulasan terfilter.\n"
-                "- **CI 95% Wilson**: rentang kepercayaan proporsi, lebih stabil untuk sampel kecil.\n"
-                f"- Bulan dengan n < {MIN_N} tidak digambar; produk dengan n < {PROD_MIN} diberi catatan.\n"
-                "- Kuintil harga: lima kelompok harga produk dengan jumlah produk seimbang.")
+# Bukti konsistensi angka
+g_konsisten = pt[pt.tahun.between(y0, y1)].groupby("pi")[[1, 2, 3, 4, 5]].sum()
+g_konsisten = g_konsisten.join(prod[["c", "q"]])
+g_konsisten = g_konsisten[g_konsisten.c.isin(ic) & g_konsisten.q.isin(iq)]
+
+jalur_angka = [
+    ("Kartu ringkasan", n),
+    ("Grafik tren (jumlah semua bulan)", int(f.groupby("m")[[1, 2, 3, 4, 5]].sum().sum().sum())),
+    ("Donat (jumlah semua bintang)", sum(int(f[i].sum()) for i in range(1, 6))),
+    ("Batang kategori (jumlah semua kategori)", int(f.groupby("c")[[1, 2, 3, 4, 5]].sum().sum().sum())),
+    ("Peta panas (jumlah semua sel)", int(f.groupby(["c", "tahun"])[[1, 2, 3, 4, 5]].sum().sum().sum())),
+    ("Tabel produk (jumlah semua produk)", int(g_konsisten[[1, 2, 3, 4, 5]].sum().sum())),
+]
+
+semua_sama = len({v for _, v in jalur_angka}) == 1
+status_label = ":green[(konsisten)]" if semua_sama else ":red[(berbeda)]"
+
+with st.expander(f"Bukti konsistensi angka {status_label}", expanded=False):
+    df_konsisten = pd.DataFrame({
+        "VISUAL": [k for k, _ in jalur_angka],
+        "TOTAL ULASAN": [f"{v:,}".replace(",", ".") for _, v in jalur_angka],
+    })
+    st.dataframe(df_konsisten, hide_index=True, use_container_width=True)
+    if semua_sama:
+        st.markdown(":green[Semua jalur menghasilkan angka sama.]")
+    else:
+        st.markdown(":red[Terdapat perbedaan total antar jalur agregasi.]")
+
+# Kamus metrik
+kamus_items = [
+    ("Jumlah ulasan", "Banyaknya baris ulasan pembeli yang lolos filter. Satu baris = satu ulasan."),
+    ("Rata-rata rating", 'Jumlah bintang dibagi jumlah ulasan. Skala 1 sampai 5. Tanpa ulasan ditampilkan sebagai "-", bukan nol.'),
+    ("% negatif (bintang 1-2)", "Ulasan berbintang 1 atau 2 dibagi jumlah ulasan. Dipakai sebagai ukuran keluhan karena rata-rata rating nyaris selalu di atas 4,8."),
+    ("% netral", "Ulasan berbintang 3 dibagi jumlah ulasan."),
+    ("% positif", "Ulasan berbintang 4 atau 5 dibagi jumlah ulasan."),
+    ("Interval 95%", "Interval kepercayaan Wilson untuk proporsi negatif. Makin sempit, makin dapat dipercaya."),
+    ("Sampel kecil", f"Kurang dari {MIN_N} ulasan pada bulan atau sel peta panas (bulan seperti itu tidak digambar di grafik tren, sel diberi tanda *), dan kurang dari {PROD_MIN} ulasan pada satu produk (maksimal data hanya 20 ulasan per produk). Persentasenya tetap dihitung, tetapi tidak boleh dibandingkan langsung."),
+    ("Bulan parsial", "Bulan terakhir pada data, yang belum penuh (data berakhir pada tanggal yang tertera di pita kuning)."),
+    ("Rentang harga", "Lima kelompok harga produk dengan jumlah ulasan hampir sama (kuintil dari seluruh data)."),
+    ("Sumber dan cakupan", f"{meta['baris']:,}".replace(",", ".") + f" ulasan dari {len(prod):,}".replace(",", ".") + " produk setelah pembersihan (65.543 ulasan mentah; dibuang: 8.982 duplikat, 830 label bertentangan, 210 teks kosong, 9 teks terlalu panjang). Maksimal 20 ulasan per produk. Sentimen diturunkan dari bintang, bukan dari isi teks."),
+]
+
+with st.expander("Kamus metrik", expanded=False):
+    html_kamus = '<div class="kamus-grid">' + "".join(
+        f'<div class="kamus-term">{term}</div><div>{desc}</div>'
+        for term, desc in kamus_items
+    ) + "</div>"
+    st.markdown(html_kamus, unsafe_allow_html=True)
