@@ -150,7 +150,7 @@ f = cube[cube.c.isin(ic) & cube.q.isin(iq) & cube.tahun.between(y0, y1)]
 n, neg, avg = ringkas(f)
 st.caption(f"{n:,} ulasan sesuai filter")
 
-tab1, tab2, tab3 = st.tabs(["Ringkasan", "Kategori", "Produk"])
+tab1, tab2, tab3 = st.tabs(["1. Ringkasan", "2. Kategori", "3. Produk"])
 
 with tab1:
     if n == 0:
