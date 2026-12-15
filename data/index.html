@@ -1,0 +1,285 @@
+<title>Dasbor Ulasan Tokopedia</title>
+<meta name="claude:search" content="Dasbor interaktif untuk ulasan pembeli Tokopedia 2025 (65.543 ulasan, 6 kategori, 5.521 produk). Tiga halaman terhubung: ringkasan, kategori, produk. Filter kategori, periode, dan rentang harga. Grafik tren, donat, batang, peta panas, tabel produk, dan kamus metrik. Proyek UAS Analisis dan Visualisasi Data.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{
+  /* Tata letak: pita filter menempel di atas, tiga halaman terhubung, bukti konsistensi di dasar */
+  --bg:#F5F7FA; --panel:#FFFFFF; --ink:#1E2A38; --muted:#5B6B7F; --line:#E1E7EF;
+  --base:#2F4B6E; --soft:#B9C4D3; --alert:#C2452D; --ok:#2C7A4B; --warn:#9A6A00;
+  --heat0:#EEF2F7; --focus:#1F6FEB;
+  --sans:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  --head:'Space Grotesk','Inter',system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#121A24; --panel:#1A2432; --ink:#E6ECF4; --muted:#9AABC0; --line:#2B3848;
+  --base:#7FA3D1; --soft:#44566D; --alert:#F0745B; --ok:#59C081; --warn:#E3B341; --heat0:#223042; --focus:#6CA6FF; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#121A24; --panel:#1A2432; --ink:#E6ECF4; --muted:#9AABC0; --line:#2B3848;
+  --base:#7FA3D1; --soft:#44566D; --alert:#F0745B; --ok:#59C081; --warn:#E3B341; --heat0:#223042; --focus:#6CA6FF; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:14px;line-height:1.45;
+  padding-block:16px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1120px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+h1{font-family:var(--head);font-size:1.45rem;margin:0;text-wrap:balance}
+h2{font-family:var(--head);font-size:1rem;margin:0 0 2px}
+.sub{color:var(--muted);margin:2px 0 0}
+.banner{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--warn);border-radius:6px;padding:8px 12px;color:var(--muted);font-size:13px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px;min-width:0}
+.filters{display:grid;gap:10px;grid-template-columns:2fr 1fr 1.4fr;align-items:start}
+.filters label,.flabel{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);display:block;margin-bottom:5px}
+.chips{display:flex;flex-wrap:wrap;gap:5px}
+.chip{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:999px;padding:3px 10px;font:inherit;font-size:12.5px;cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--base);border-color:var(--base);color:var(--bg)}
+.chip:focus-visible,select:focus-visible,button:focus-visible,input:focus-visible,tr[tabindex]:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+select,input[type=search]{font:inherit;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:4px 8px}
+.row2{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+nav{display:flex;gap:6px;flex-wrap:wrap}
+nav a{padding:7px 14px;border-radius:6px;border:1px solid var(--line);color:var(--ink);text-decoration:none;background:var(--panel)}
+nav a[aria-current="page"]{background:var(--base);color:var(--bg);border-color:var(--base)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.kpi b{display:block;font-family:var(--head);font-size:1.5rem;font-variant-numeric:tabular-nums}
+.kpi span{color:var(--muted);font-size:12px}
+.grid2{display:grid;grid-template-columns:2fr 1fr;gap:14px}
+.chart{position:relative;height:290px}
+.chart.tall{height:310px}
+.empty{display:none;padding:28px 8px;text-align:center;color:var(--muted)}
+.is-empty .empty{display:block}.is-empty canvas,.is-empty .tablewrap,.is-empty .kpis b{visibility:hidden}
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);font-weight:600}
+td.name{white-space:normal;min-width:220px;text-align:left}
+tbody tr[tabindex]{cursor:pointer}tbody tr[tabindex]:hover{background:var(--heat0)}
+.heat td{text-align:center}
+.small{font-size:12px;color:var(--muted)}
+.tag{display:inline-block;border:1px solid var(--line);border-radius:4px;padding:0 5px;font-size:11px;color:var(--muted);margin-left:5px}
+.link{background:none;border:0;color:var(--focus);cursor:pointer;font:inherit;padding:0;text-decoration:underline}
+details{border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:10px 14px}
+summary{cursor:pointer;font-family:var(--head)}
+.ok{color:var(--ok)}.bad{color:var(--alert)}
+dl{display:grid;grid-template-columns:minmax(120px,max-content) 1fr;gap:6px 14px;margin:10px 0 0}
+dt{font-weight:600}dd{margin:0;color:var(--muted)}
+.detail{border-left:4px solid var(--base)}
+@media (min-width:761px){.filters{position:sticky;top:env(safe-area-inset-top,0px);z-index:5}}
+@media (max-width:760px){.filters,.grid2{grid-template-columns:1fr}.chart{height:250px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Dasbor Ulasan Tokopedia</h1>
+    <p class="sub">Ulasan pembeli 2025 &middot; UAS Analisis dan Visualisasi Data &middot; Sistem Informasi, Universitas Sebelas April</p>
+  </header>
+  <div class="banner" id="fresh" role="status"></div>
+
+  <section class="panel filters" aria-label="Filter global">
+    <div><span class="flabel">Kategori produk</span><div class="chips" id="fCat"></div></div>
+    <div><span class="flabel">Periode ulasan (tahun)</span>
+      <div class="row2"><select id="y0" aria-label="Dari tahun"></select><span>sampai</span><select id="y1" aria-label="Sampai tahun"></select></div></div>
+    <div><span class="flabel">Rentang harga produk</span><div class="chips" id="fQ"></div></div>
+    <div style="grid-column:1/-1" class="row2"><button class="link" id="reset">Atur ulang semua filter</button><span class="small" id="fsum"></span></div>
+  </section>
+
+  <nav aria-label="Halaman"><a href="#ringkasan" data-p="ringkasan">1. Ringkasan</a><a href="#kategori" data-p="kategori">2. Kategori</a><a href="#produk" data-p="produk">3. Produk</a></nav>
+
+  <main id="pages">
+    <section id="p-ringkasan" class="wrap" style="gap:14px">
+      <div class="panel kpis" id="kpis"></div>
+      <div class="grid2">
+        <div class="panel" id="boxTren"><h2>Tren bulanan: persentase ulasan bintang 1-2</h2><p class="sub small" id="trenNote"></p><div class="chart"><canvas id="cTren" role="img" aria-label="Grafik garis persentase ulasan negatif per bulan"></canvas></div><div class="empty">Tidak ada ulasan untuk kombinasi filter ini. Longgarkan filter di atas.</div></div>
+        <div class="panel" id="boxDonat"><h2>Sebaran bintang</h2><p class="sub small">Jumlah ulasan per bintang.</p><div class="chart"><canvas id="cDonat" role="img" aria-label="Grafik donat sebaran bintang"></canvas></div><div class="empty">Tidak ada ulasan untuk kombinasi filter ini.</div></div>
+      </div>
+    </section>
+
+    <section id="p-kategori" class="wrap" style="gap:14px" hidden>
+      <div class="panel" id="boxKat"><h2>Persentase ulasan bintang 1-2 per kategori</h2><p class="sub small">Klik batang untuk menelusuri ke produk di kategori itu (drill-down). Garis tipis = interval kepercayaan 95% (Wilson).</p><div class="chart tall"><canvas id="cKat" role="img" aria-label="Grafik batang persentase ulasan negatif per kategori"></canvas></div><div class="empty">Tidak ada ulasan untuk kombinasi filter ini.</div></div>
+      <div class="panel" id="boxHeat"><h2>Peta panas: kategori &times; tahun</h2><p class="sub small">Isi sel = % bintang 1-2. Sel abu-abu bertanda * memiliki kurang dari 30 ulasan.</p><div class="tablewrap"><table class="heat" id="heat"></table></div><div class="empty">Tidak ada ulasan untuk kombinasi filter ini.</div></div>
+    </section>
+
+    <section id="p-produk" class="wrap" style="gap:14px" hidden>
+      <div class="panel detail" id="detail" hidden></div>
+      <div class="panel" id="boxProd"><div class="row2" style="justify-content:space-between"><div><h2>Produk dengan keluhan terbanyak</h2><p class="sub small" id="prodNote"></p></div><input type="search" id="q" placeholder="Cari nama produk" aria-label="Cari nama produk"></div>
+        <div class="tablewrap"><table id="prodTbl"></table></div><div class="empty">Tidak ada produk untuk kombinasi filter ini.</div></div>
+    </section>
+  </main>
+
+  <details id="proof"><summary>Bukti konsistensi angka (filter yang sama, enam jalur hitung berbeda)</summary><div id="proofBody" class="tablewrap"></div></details>
+
+  <details><summary>Kamus metrik</summary>
+    <dl>
+      <dt>Jumlah ulasan</dt><dd>Banyaknya baris ulasan pembeli yang lolos filter. Satu baris = satu ulasan.</dd>
+      <dt>Rata-rata rating</dt><dd>Jumlah bintang dibagi jumlah ulasan. Skala 1 sampai 5. Tanpa ulasan ditampilkan sebagai "-", bukan nol.</dd>
+      <dt>% negatif (bintang 1-2)</dt><dd>Ulasan berbintang 1 atau 2 dibagi jumlah ulasan. Dipakai sebagai ukuran keluhan karena rata-rata rating nyaris selalu di atas 4,8.</dd>
+      <dt>% netral</dt><dd>Ulasan berbintang 3 dibagi jumlah ulasan.</dd>
+      <dt>% positif</dt><dd>Ulasan berbintang 4 atau 5 dibagi jumlah ulasan.</dd>
+      <dt>Interval 95%</dt><dd>Interval kepercayaan Wilson untuk proporsi negatif. Makin sempit, makin dapat dipercaya.</dd>
+      <dt>Sampel kecil</dt><dd>Kurang dari 30 ulasan pada bulan atau sel peta panas (bulan seperti itu tidak digambar di grafik tren, sel diberi tanda *), dan kurang dari 10 ulasan pada satu produk (maksimal data hanya 20 ulasan per produk). Persentasenya tetap dihitung, tetapi tidak boleh dibandingkan langsung.</dd>
+      <dt>Bulan parsial</dt><dd>Bulan terakhir pada data, yang belum penuh (data berakhir pada tanggal yang tertera di pita kuning).</dd>
+      <dt>Rentang harga</dt><dd>Lima kelompok harga produk dengan jumlah ulasan hampir sama (kuintil dari seluruh data).</dd>
+      <dt>Sumber dan cakupan</dt><dd>65.543 ulasan dari 5.521 produk, maksimal 20 ulasan per produk. Sentimen diturunkan dari bintang, bukan dari isi teks.</dd>
+    </dl>
+  </details>
+</div>
+
+<script>
+(function(){
+const fmt=new Intl.NumberFormat('id-ID');const f1=n=>fmt.format(n);
+const pct=(x,d=2)=>x==null?'-':x.toLocaleString('id-ID',{minimumFractionDigits:d,maximumFractionDigits:d})+'%';
+const num=(x,d=2)=>x==null?'-':x.toLocaleString('id-ID',{minimumFractionDigits:d,maximumFractionDigits:d});
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const MIN_N=30,PROD_MIN=10;
+let D,state={cats:new Set(),y0:0,y1:0,qs:new Set(),page:'ringkasan',prod:null,search:''};
+let charts={};
+function wilson(k,n){if(!n)return[null,null];const z=1.96,p=k/n,d=1+z*z/n,c=p+z*z/(2*n),a=z*Math.sqrt(p*(1-p)/n+z*z/(4*n*n));return[(c-a)/d*100,(c+a)/d*100]}
+const ymLabel=m=>{const y=Math.floor(m/12),mo=m%12+1;return y+'-'+String(mo).padStart(2,'0')};
+const yOf=m=>Math.floor(m/12);
+
+fetch('data.json').then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(init).catch(e=>{
+  document.getElementById('fresh').textContent='Data gagal dimuat ('+e.message+'). Muat ulang halaman.';});
+
+function init(d){
+  D=d;
+  const years=[...new Set(D.cube.map(r=>yOf(r[1])))].sort((a,b)=>a-b);
+  state.y0=years[0];state.y1=years[years.length-1];D._years=years;
+  state.cats=new Set(D.kategori.map((_,i)=>i));state.qs=new Set(D.kuintil_harga.map((_,i)=>i));
+  const mx=new Date(D.meta.tanggal_maks+'T00:00:00');D._maxM=mx.getFullYear()*12+mx.getMonth();D._partial=mx.getDate()<new Date(mx.getFullYear(),mx.getMonth()+1,0).getDate();
+  document.getElementById('fresh').innerHTML='Data ulasan sampai <b>'+mx.toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'})+'</b>'+(D._partial?' (bulan terakhir belum penuh). ':'. ')+'Ulasan yang masuk setelah tanggal ini belum tercakup. Sumber: '+D.meta.sumber+'.';
+  // kontrol filter dibangun dari data, sehingga kategori baru muncul otomatis
+  const fc=document.getElementById('fCat');
+  D.kategori.forEach((c,i)=>fc.append(chip(c,()=>state.cats.has(i),()=>toggle(state.cats,i))));
+  const fq=document.getElementById('fQ');
+  D.kuintil_harga.forEach((c,i)=>fq.append(chip(c,()=>state.qs.has(i),()=>toggle(state.qs,i))));
+  for(const id of['y0','y1']){const s=document.getElementById(id);years.forEach(y=>s.append(new Option(y,y)));s.value=state[id];s.onchange=()=>{state[id]=+s.value;if(state.y0>state.y1){const o=id==='y0'?'y1':'y0';state[o]=state[id];document.getElementById(o).value=state[o]}sync()}}
+  document.getElementById('reset').onclick=()=>{state.cats=new Set(D.kategori.map((_,i)=>i));state.qs=new Set(D.kuintil_harga.map((_,i)=>i));state.y0=years[0];state.y1=years[years.length-1];state.prod=null;state.search='';document.getElementById('q').value='';document.getElementById('y0').value=state.y0;document.getElementById('y1').value=state.y1;sync()};
+  document.getElementById('q').oninput=e=>{state.search=e.target.value.toLowerCase();renderProduk()};
+  window.addEventListener('hashchange',route);
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>render());
+  new MutationObserver(()=>render()).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+  route();
+  // data produk ditunda: dimuat setelah tampilan pertama selesai
+  const lazy=()=>ensureProd(()=>render());if(window.requestIdleCallback)requestIdleCallback(lazy,{timeout:600});else setTimeout(lazy,300);
+}
+let prodLoading=null;
+function ensureProd(cb){if(D.produk){cb();return}
+  if(!prodLoading)prodLoading=fetch('produk.json').then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(j=>{D.produk=j.produk;D.produk_tahun=j.produk_tahun}).catch(e=>{prodLoading=null;document.getElementById('prodNote').textContent='Data produk gagal dimuat ('+e.message+').'});
+  prodLoading.then(()=>{if(D.produk)cb()})}
+function chip(label,isOn,onClick){const b=document.createElement('button');b.className='chip';b.type='button';b.textContent=label;b.setAttribute('aria-pressed',isOn());b.onclick=()=>{onClick();b.setAttribute('aria-pressed',isOn());sync()};b._isOn=isOn;return b}
+function toggle(set,i){if(set.has(i))set.delete(i);else set.add(i)}
+function syncChips(){document.querySelectorAll('.chip').forEach(b=>b.setAttribute('aria-pressed',b._isOn()))}
+function sync(){state.prod=null;syncChips();render()}
+function route(){const h=(location.hash||'#ringkasan').slice(1);state.page=['ringkasan','kategori','produk'].includes(h)?h:'ringkasan';render()}
+function go(p){location.hash='#'+p}
+
+// ---------- agregasi (tiap visual memakai jalur hitung sendiri) ----------
+const inCat=c=>state.cats.has(c);
+function cubeRows(){return D.cube.filter(r=>inCat(r[0])&&state.qs.has(r[2])&&yOf(r[1])>=state.y0&&yOf(r[1])<=state.y1)}
+function sumR(rows,off){const a=[0,0,0,0,0];rows.forEach(r=>{for(let i=0;i<5;i++)a[i]+=r[off+i]});return a}
+function stats(a){const n=a.reduce((s,x)=>s+x,0);return{n,neg:a[0]+a[1],neu:a[2],pos:a[3]+a[4],avg:n?(a[0]+2*a[1]+3*a[2]+4*a[3]+5*a[4])/n:null,a}}
+function prodRows(){const out=new Map();if(!D.produk)return out;D.produk_tahun.forEach(r=>{const p=D.produk[r[0]];if(!inCat(p[2])||!state.qs.has(p[3])||r[1]<state.y0||r[1]>state.y1)return;let o=out.get(r[0]);if(!o){o=[0,0,0,0,0];out.set(r[0],o)}for(let i=0;i<5;i++)o[i]+=r[2+i]});return out}
+
+function render(){
+  document.querySelectorAll('nav a').forEach(a=>a.setAttribute('aria-current',a.dataset.p===state.page?'page':'false'));
+  for(const p of['ringkasan','kategori','produk'])document.getElementById('p-'+p).hidden=p!==state.page;
+  const rows=cubeRows(),st=stats(sumR(rows,3));
+  document.getElementById('fsum').textContent=f1(st.n)+' ulasan sesuai filter';
+  Chart.defaults.animation=matchMedia('(prefers-reduced-motion: reduce)').matches?false:{duration:400};Chart.defaults.color=css('--muted');Chart.defaults.borderColor=css('--line');Chart.defaults.font.family="Inter,system-ui,sans-serif";
+  if(state.page==='ringkasan')renderRingkasan(rows,st);
+  if(state.page==='kategori')renderKategori(rows);
+  if(state.page==='produk')renderProduk();
+  renderProof(rows,st);
+}
+function setEmpty(id,e){document.getElementById(id).classList.toggle('is-empty',e)}
+function mk(id,cfg){if(charts[id])charts[id].destroy();charts[id]=new Chart(document.getElementById(id),cfg)}
+
+// ---------- Halaman 1 ----------
+function renderRingkasan(rows,st){
+  const k=document.getElementById('kpis');
+  const kp=[['Ulasan',st.n?f1(st.n):'-'],['Rata-rata rating',num(st.avg)],['% negatif (bintang 1-2)',st.n?pct(st.neg/st.n*100):'-'],['% netral (bintang 3)',st.n?pct(st.neu/st.n*100):'-'],['% positif (bintang 4-5)',st.n?pct(st.pos/st.n*100):'-']];
+  k.innerHTML=kp.map(x=>'<div class="kpi"><b>'+x[1]+'</b><span>'+x[0]+'</span></div>').join('');
+  const empty=st.n===0;setEmpty('boxTren',empty);setEmpty('boxDonat',empty);if(empty){return}
+  // tren per bulan
+  const by=new Map();rows.forEach(r=>{let o=by.get(r[1]);if(!o){o=[0,0,0,0,0];by.set(r[1],o)}for(let i=0;i<5;i++)o[i]+=r[3+i]});
+  const ms=[...by.keys()].sort((a,b)=>a-b);
+  const recs=ms.map(m=>{const s=stats(by.get(m));return{m,n:s.n,neg:s.neg,rate:s.neg/s.n*100,partial:(D._partial&&m===D._maxM)||m>D._maxM,late:m>D._maxM}});
+  const lowPt=recs.map(r=>r.partial);const hidden=recs.filter(r=>r.n<MIN_N).length;
+  document.getElementById('trenNote').textContent=hidden?hidden+' bulan dengan kurang dari '+MIN_N+' ulasan tidak digambar karena persentasenya tidak stabil. Titik berongga: bulan parsial.':'Titik berongga: bulan parsial.';
+  mk('cTren',{type:'line',data:{labels:recs.map(r=>ymLabel(r.m)),datasets:[{label:'% negatif',data:recs.map(r=>r.n<MIN_N?null:r.rate),borderColor:css('--base'),backgroundColor:css('--base'),borderWidth:2,tension:.25,
+    pointRadius:recs.map((r,i)=>lowPt[i]?4:2.5),pointBackgroundColor:recs.map((r,i)=>lowPt[i]?css('--panel'):css('--base')),pointBorderColor:css('--base'),pointBorderWidth:1.5}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{title:i=>ymLabel(recs[i[0].dataIndex].m),label:c=>{const r=recs[c.dataIndex];return[pct(r.rate)+' negatif',f1(r.neg)+' dari '+f1(r.n)+' ulasan']},afterLabel:c=>recs[c.dataIndex].late?'Melewati tanggal akhir data: periksa tanggal atau data terlambat':recs[c.dataIndex].partial?'Bulan parsial (data belum penuh)':''}}},
+    scales:{y:{beginAtZero:true,ticks:{callback:v=>v+'%'}},x:{ticks:{maxTicksLimit:10,maxRotation:0}}}}});
+  const cols=['#C2452D','#E08A6F',css('--soft'),'#7C93B2',css('--base')];
+  mk('cDonat',{type:'doughnut',data:{labels:['Bintang 1','Bintang 2','Bintang 3','Bintang 4','Bintang 5'],datasets:[{data:st.a,backgroundColor:cols,borderColor:css('--panel'),borderWidth:2}]},
+    options:{responsive:true,maintainAspectRatio:false,cutout:'58%',plugins:{legend:{position:'bottom',labels:{boxWidth:10}},tooltip:{callbacks:{label:c=>c.label+': '+f1(c.parsed)+' ulasan ('+pct(c.parsed/st.n*100)+')'}}}}});
+}
+
+// ---------- Halaman 2 ----------
+function catAgg(rows){const o=D.kategori.map(()=>[0,0,0,0,0]);rows.forEach(r=>{for(let i=0;i<5;i++)o[r[0]][i]+=r[3+i]});return o.map(a=>stats(a))}
+function renderKategori(rows){
+  const ca=catAgg(rows);const idx=D.kategori.map((_,i)=>i).filter(i=>ca[i].n>0).sort((a,b)=>ca[b].neg/ca[b].n-ca[a].neg/ca[a].n);
+  const empty=idx.length===0;setEmpty('boxKat',empty);setEmpty('boxHeat',empty);if(empty)return;
+  const ci=idx.map(i=>wilson(ca[i].neg,ca[i].n));
+  const whisk={id:'whisk',afterDatasetsDraw(ch){const{ctx,scales:{x}}=ch;const m=ch.getDatasetMeta(0);ctx.save();ctx.strokeStyle=css('--ink');ctx.lineWidth=1;idx.forEach((i,j)=>{const y=m.data[j].y,a=x.getPixelForValue(ci[j][0]),b=x.getPixelForValue(ci[j][1]);ctx.beginPath();ctx.moveTo(a,y);ctx.lineTo(b,y);ctx.moveTo(a,y-4);ctx.lineTo(a,y+4);ctx.moveTo(b,y-4);ctx.lineTo(b,y+4);ctx.stroke()});ctx.restore()}};
+  mk('cKat',{type:'bar',data:{labels:idx.map(i=>D.kategori[i]),datasets:[{data:idx.map(i=>ca[i].neg/ca[i].n*100),backgroundColor:idx.map((i,j)=>j<2?css('--alert'):css('--base')),borderRadius:3}]},
+    options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,onClick:(e,els)=>{if(els.length){const i=idx[els[0].index];state.cats=new Set([i]);state.prod=null;syncChips();go('produk')}},
+      onHover:(e,els)=>{e.native.target.style.cursor=els.length?'pointer':'default'},
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>{const i=idx[c.dataIndex],s=ca[i],w=ci[c.dataIndex];return[pct(s.neg/s.n*100)+' negatif ('+f1(s.neg)+' dari '+f1(s.n)+' ulasan)','Interval 95%: '+pct(w[0])+' sampai '+pct(w[1]),'Rata-rata rating '+num(s.avg)]},afterLabel:c=>ca[idx[c.dataIndex]].n<MIN_N?'Sampel kecil (n<'+MIN_N+')':'Klik untuk telusuri produk'}}},
+      scales:{x:{beginAtZero:true,max:Math.ceil(Math.max(...ci.map(c=>c[1]))*1.08*10)/10,ticks:{callback:v=>v+'%'}},y:{grid:{display:false}}}},plugins:[whisk]});
+  // peta panas
+  const ys=D._years.filter(y=>y>=state.y0&&y<=state.y1);const cell=new Map();rows.forEach(r=>{const k=r[0]+'|'+yOf(r[1]);let o=cell.get(k);if(!o){o=[0,0,0,0,0];cell.set(k,o)}for(let i=0;i<5;i++)o[i]+=r[3+i]});
+  const rate=[...cell.values()].map(a=>stats(a)).filter(s=>s.n>=MIN_N).map(s=>s.neg/s.n*100);const mx=Math.max(1,...rate);
+  let h='<thead><tr><th>Kategori</th>'+ys.map(y=>'<th>'+y+'</th>').join('')+'</tr></thead><tbody>';
+  idx.forEach(i=>{h+='<tr><td>'+D.kategori[i]+'</td>';ys.forEach(y=>{const a=cell.get(i+'|'+y);const s=a?stats(a):{n:0};
+    if(!s.n){h+='<td class="small">-</td>';return}
+    const r=s.neg/s.n*100;const small=s.n<MIN_N;const al=small?0:Math.min(1,r/mx);
+    h+='<td title="'+D.kategori[i]+' '+y+': '+f1(s.neg)+' dari '+f1(s.n)+' ulasan negatif'+(small?' (sampel kecil)':'')+'" style="'+(small?'color:var(--muted);background:var(--heat0)':'background:color-mix(in srgb,var(--alert) '+Math.round(al*70)+'%,var(--heat0))')+'">'+pct(r,1)+(small?'*':'')+'</td>'});h+='</tr>'});
+  document.getElementById('heat').innerHTML=h+'</tbody>';
+}
+
+// ---------- Halaman 3 ----------
+function renderProduk(){
+  if(!D.produk){document.getElementById('prodNote').textContent='Memuat data produk...';ensureProd(()=>{if(state.page==='produk')renderProduk()});return}
+  const pr=prodRows();let list=[...pr.entries()].map(([i,a])=>{const s=stats(a);return{i,p:D.produk[i],s}});
+  if(state.search)list=list.filter(x=>x.p[1].toLowerCase().includes(state.search));
+  list.sort((a,b)=>b.s.neg-a.s.neg||b.s.n-a.s.n);
+  const tot=list.reduce((t,x)=>t+x.s.n,0);const totNeg=list.reduce((t,x)=>t+x.s.neg,0);
+  setEmpty('boxProd',list.length===0);
+  document.getElementById('prodNote').textContent=list.length?f1(list.length)+' produk, '+f1(tot)+' ulasan, '+f1(totNeg)+' berbintang 1-2. Menampilkan 25 teratas. Klik baris untuk rincian.':'';
+  let h='<thead><tr><th>Produk</th><th>Kategori</th><th>Harga</th><th>Ulasan</th><th>Rating</th><th>Bintang 1-2</th><th>% negatif</th></tr></thead><tbody>';
+  list.slice(0,25).forEach(x=>{h+='<tr tabindex="0" data-i="'+x.i+'"><td class="name">'+esc(x.p[1])+(x.s.n<PROD_MIN?'<span class="tag">n&lt;'+PROD_MIN+'</span>':'')+'</td><td>'+esc(D.kategori[x.p[2]])+'</td><td>Rp'+f1(x.p[4])+'</td><td>'+f1(x.s.n)+'</td><td>'+num(x.s.avg)+'</td><td>'+f1(x.s.neg)+'</td><td>'+pct(x.s.neg/x.s.n*100,1)+'</td></tr>'});
+  const t=document.getElementById('prodTbl');t.innerHTML=h+'</tbody>';
+  t.querySelectorAll('tbody tr').forEach(tr=>{const open=()=>{state.prod=+tr.dataset.i;renderDetail()};tr.onclick=open;tr.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open()}}});
+  renderDetail();
+}
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function renderDetail(){
+  const box=document.getElementById('detail');if(state.prod==null){box.hidden=true;return}
+  const p=D.produk[state.prod];const rows=D.produk_tahun.filter(r=>r[0]===state.prod&&r[1]>=state.y0&&r[1]<=state.y1);
+  const s=stats(sumR(rows,2));box.hidden=false;
+  box.innerHTML='<div class="row2" style="justify-content:space-between"><div><h2>'+esc(p[1])+'</h2><p class="sub small">'+esc(D.kategori[p[2]])+' \u00b7 Rp'+f1(p[4])+' \u00b7 terjual '+f1(p[5])+' \u00b7 toko '+p[6]+' &middot; <a class="link" target="_blank" rel="noopener" href="https://www.tokopedia.com/?q='+encodeURIComponent(p[1])+'">cari di Tokopedia</a></p></div><button class="link" id="back">Tutup rincian</button></div><div class="kpis" style="margin:10px 0"><div class="kpi"><b>'+f1(s.n)+'</b><span>Ulasan (periode terpilih)</span></div><div class="kpi"><b>'+num(s.avg)+'</b><span>Rata-rata rating</span></div><div class="kpi"><b>'+(s.n?pct(s.neg/s.n*100,1):'-')+'</b><span>% bintang 1-2</span></div></div><div class="chart" style="height:180px"><canvas id="cDet" role="img" aria-label="Sebaran bintang produk"></canvas></div>';
+  document.getElementById('back').onclick=()=>{state.prod=null;renderDetail()};
+  mk('cDet',{type:'bar',data:{labels:['1','2','3','4','5'],datasets:[{data:s.a,backgroundColor:['#C2452D','#E08A6F',css('--soft'),'#7C93B2',css('--base')],borderRadius:3}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{title:i=>'Bintang '+i[0].label,label:c=>f1(c.parsed.y)+' ulasan'}}},scales:{y:{beginAtZero:true,ticks:{precision:0}},x:{grid:{display:false},title:{display:true,text:'Bintang'}}}}});
+}
+
+// ---------- Bukti konsistensi ----------
+function consistency(){
+  const rows=cubeRows();
+  const kpi=stats(sumR(rows,3)).n;
+  const tren=(()=>{const by=new Map();rows.forEach(r=>by.set(r[1],(by.get(r[1])||0)+r[3]+r[4]+r[5]+r[6]+r[7]));return[...by.values()].reduce((a,b)=>a+b,0)})();
+  const donat=sumR(rows,3).reduce((a,b)=>a+b,0);
+  const kat=catAgg(rows).reduce((t,s)=>t+s.n,0);
+  const cell=(()=>{const m=new Map();rows.forEach(r=>{const k=r[0]+'|'+yOf(r[1]);m.set(k,(m.get(k)||0)+r[3]+r[4]+r[5]+r[6]+r[7])});return[...m.values()].reduce((a,b)=>a+b,0)})();
+  const prod=D.produk?[...prodRows().values()].reduce((t,a)=>t+a.reduce((x,y)=>x+y,0),0):null;
+  const vals={'Kartu ringkasan':kpi,'Grafik tren (jumlah semua bulan)':tren,'Donat (jumlah semua bintang)':donat,'Batang kategori (jumlah semua kategori)':kat,'Peta panas (jumlah semua sel)':cell,'Tabel produk (jumlah semua produk)':prod};
+  const vs=Object.values(vals);const ready=vs.every(v=>v!=null);const ok=ready&&new Set(vs).size===1;return{vals,ok,ready}
+}
+function renderProof(rows){
+  const c=consistency();window.__consistency=c;
+  document.getElementById('proofBody').innerHTML='<table><thead><tr><th>Visual</th><th>Total ulasan</th></tr></thead><tbody>'+Object.entries(c.vals).map(([k,v])=>'<tr><td>'+k+'</td><td>'+(v==null?'memuat...':f1(v))+'</td></tr>').join('')+'</tbody></table><p class="'+(!c.ready?'':c.ok?'ok':'bad')+'" style="margin:8px 0 0">'+(!c.ready?'Menunggu data produk selesai dimuat.':c.ok?'Semua jalur menghasilkan angka sama.':'Ada selisih antar visual, periksa data.')+'</p>';
+  document.querySelector('#proof summary').innerHTML='Bukti konsistensi angka <span class="'+(!c.ready?'':c.ok?'ok':'bad')+'">'+(!c.ready?'(menunggu data produk)':c.ok?'(konsisten)':'(TIDAK konsisten)')+'</span>';
+}
+window.__state=()=>state;window.__setFilter=(o)=>{if(o.cats)state.cats=new Set(o.cats);if(o.y0!=null)state.y0=o.y0;if(o.y1!=null)state.y1=o.y1;if(o.qs)state.qs=new Set(o.qs);syncChips();render()};
+})();
+</script>
