@@ -95,7 +95,10 @@ div[data-baseweb="input"] > div:focus-within {
  box-shadow: 0 0 0 1px #2F4B6E !important;
 }
 
-/* Styling tombol Atur ulang semua filter (tautan biru bergaris bawah) */
+/* Styling tombol Atur ulang semua filter (tautan biru bergaris bawah, tidak terpotong) */
+.st-key-reset_semua_filter {
+ width: fit-content !important;
+}
 .st-key-reset_semua_filter button {
  background: transparent !important;
  border: none !important;
@@ -104,6 +107,7 @@ div[data-baseweb="input"] > div:focus-within {
  height: auto !important;
  box-shadow: none !important;
  color: #2F4B6E !important;
+ white-space: nowrap !important;
 }
 .st-key-reset_semua_filter button p {
  color: #2F4B6E !important;
@@ -111,6 +115,9 @@ div[data-baseweb="input"] > div:focus-within {
  font-size: 0.86rem !important;
  font-weight: 500 !important;
  margin: 0 !important;
+ white-space: nowrap !important;
+ overflow: visible !important;
+ text-overflow: unset !important;
 }
 .st-key-reset_semua_filter button:hover p {
  color: #1F3550 !important;
@@ -223,11 +230,9 @@ iq = [kuin.index(k) for k in pilih_q]
 f = cube[cube.c.isin(ic) & cube.q.isin(iq) & cube.tahun.between(y0, y1)]
 n, neg, avg = ringkas(f)
 
-col_reset, col_info = st.columns([1.45, 8.55], vertical_alignment="center")
-with col_reset:
+with st.container(horizontal=True, vertical_alignment="center"):
     st.button("Atur ulang semua filter", key="reset_semua_filter", on_click=reset_semua_filter)
-with col_info:
-    st.markdown(f"<div style='color:#5B6B7F; font-size:0.86rem;'>{n:,}".replace(",", ".") + " ulasan sesuai filter</div>", unsafe_allow_html=True)
+    st.markdown(f"<div style='color:#5B6B7F; font-size:0.86rem; white-space:nowrap;'>{n:,}".replace(",", ".") + " ulasan sesuai filter</div>", unsafe_allow_html=True)
 
 tab1, tab2, tab3 = st.tabs(["1. Ringkasan", "2. Kategori", "3. Produk"])
 
@@ -422,8 +427,4 @@ with tab3:
             )
 
         g_view["Catatan"] = ["n kecil" if x < PROD_MIN else "" for x in g_view.Ulasan]
-        out_df = g_view.assign(Kategori=g_view.c.map(lambda i: kat[i]))[
-            ["nama", "Kategori", "harga", "Ulasan", "Rata-rata", "Bintang 1-2", "% bintang 1-2", "Catatan"]
-        ].sort_values(["Bintang 1-2", "Ulasan"], ascending=False).head(200)
-
-  
+        out_df = g_view.assign(Kategori=g_view.c.map(lambda i: kat[i]))
