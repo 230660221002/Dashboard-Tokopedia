@@ -95,6 +95,27 @@ div[data-baseweb="input"] > div:focus-within {
  box-shadow: 0 0 0 1px #2F4B6E !important;
 }
 
+/* Styling tombol Atur ulang semua filter (tautan biru bergaris bawah) */
+.st-key-reset_semua_filter button {
+ background: transparent !important;
+ border: none !important;
+ padding: 0 !important;
+ min-height: 0 !important;
+ height: auto !important;
+ box-shadow: none !important;
+ color: #2F4B6E !important;
+}
+.st-key-reset_semua_filter button p {
+ color: #2F4B6E !important;
+ text-decoration: underline !important;
+ font-size: 0.86rem !important;
+ font-weight: 500 !important;
+ margin: 0 !important;
+}
+.st-key-reset_semua_filter button:hover p {
+ color: #1F3550 !important;
+}
+
 .cap{color:#5B6B7F;font-size:.85rem;margin:-6px 0 6px 0}
 .note{border-left:4px solid #C2452D;background:#FDF3F0;padding:10px 14px;border-radius:6px;color:#4a2a22;font-size:.9rem}
 .kamus-grid{display:grid;grid-template-columns:210px 1fr;gap:10px 20px;font-size:.9rem;line-height:1.45}
@@ -148,36 +169,65 @@ d, cube, prod, pt = muat()
 kat = d["kategori"]
 kuin = [re.sub(r"Rp([\d,.]+) rb", _rp, x) for x in d["kuintil_harga"]]
 meta = d["meta"]
+tahun_opsi = sorted(cube.tahun.unique().tolist())
+
+# Inisialisasi state filter & pilihan produk
+if "filter_kat" not in st.session_state:
+    st.session_state.filter_kat = list(kat)
+if "filter_y0" not in st.session_state:
+    st.session_state.filter_y0 = tahun_opsi[0]
+if "filter_y1" not in st.session_state:
+    st.session_state.filter_y1 = tahun_opsi[-1]
+if "filter_q" not in st.session_state:
+    st.session_state.filter_q = list(kuin)
+if "pilih_pi" not in st.session_state:
+    st.session_state.pilih_pi = None
+if "df_ver" not in st.session_state:
+    st.session_state.df_ver = 0
+
+
+def reset_semua_filter():
+    st.session_state.filter_kat = list(kat)
+    st.session_state.filter_y0 = tahun_opsi[0]
+    st.session_state.filter_y1 = tahun_opsi[-1]
+    st.session_state.filter_q = list(kuin)
+    st.session_state.pilih_pi = None
+    st.session_state.df_ver += 1
+
 
 st.markdown(f"""<div class="hero"><h1>Dasbor Ulasan Tokopedia</h1>
 <p>{meta['baris']:,} ulasan pembeli &middot; {meta['tanggal_min']} s.d. {meta['tanggal_maks']} &middot;
 Sumber: {meta['sumber']} (sudah dibersihkan)</p></div>""", unsafe_allow_html=True)
 
 with st.container(border=True):
-    pilih_kat = st.pills("Kategori produk", kat, selection_mode="multi", default=kat) or kat
+    pilih_kat = st.pills("Kategori produk", kat, selection_mode="multi", key="filter_kat") or kat
     c1, c2 = st.columns([1.1, 1.9])
     with c1:
         st.markdown("<div style='font-size:0.85rem; font-weight:600; color:#5B6B7F; margin-bottom:4px;'>Periode ulasan (tahun)</div>", unsafe_allow_html=True)
         col_y0, col_txt, col_y1 = st.columns([10, 5, 10])
-        tahun_opsi = sorted(cube.tahun.unique().tolist())
         with col_y0:
-            y0 = st.selectbox("Dari", tahun_opsi, index=0, label_visibility="collapsed")
+            y0 = st.selectbox("Dari", tahun_opsi, key="filter_y0", label_visibility="collapsed")
         with col_txt:
             st.markdown("<div style='text-align:center; padding-top:6px; color:#5B6B7F; font-size:0.9rem;'>sampai</div>", unsafe_allow_html=True)
         with col_y1:
-            y1 = st.selectbox("Sampai", tahun_opsi, index=len(tahun_opsi) - 1, label_visibility="collapsed")
+            y1 = st.selectbox("Sampai", tahun_opsi, key="filter_y1", label_visibility="collapsed")
 
         if y0 > y1:
             y0, y1 = y1, y0
 
     with c2:
-        pilih_q = st.pills("Rentang harga produk", kuin, selection_mode="multi", default=kuin) or kuin
+        pilih_q = st.pills("Rentang harga produk", kuin, selection_mode="multi", key="filter_q") or kuin
 
 ic = [kat.index(k) for k in pilih_kat]
 iq = [kuin.index(k) for k in pilih_q]
 f = cube[cube.c.isin(ic) & cube.q.isin(iq) & cube.tahun.between(y0, y1)]
 n, neg, avg = ringkas(f)
-st.caption(f"{n:,} ulasan sesuai filter")
+
+col_reset, col_info = st.columns([1.45, 8.55], vertical_alignment="center")
+with col_reset:
+    st.button("Atur ulang semua filter", key="reset_semua_filter", on_click=reset_semua_filter)
+with col_info:
+    st.markdown(f"<div style='color:#5B6B7F; font-size:0.86rem;'>{n:,}".replace(",", ".") + " ulasan sesuai filter</div>", unsafe_allow_html=True)
 
 tab1, tab2, tab3 = st.tabs(["1. Ringkasan", "2. Kategori", "3. Produk"])
 
@@ -289,12 +339,6 @@ with tab3:
     g["Bintang 1-2"] = g[1] + g[2]
     g["% bintang 1-2"] = g["Bintang 1-2"] / g.Ulasan * 100
 
-    # Inisialisasi state pilihan produk & versi key dataframe
-    if "pilih_pi" not in st.session_state:
-        st.session_state.pilih_pi = None
-    if "df_ver" not in st.session_state:
-        st.session_state.df_ver = 0
-
     def tutup_panel():
         st.session_state.pilih_pi = None
         st.session_state.df_ver += 1
@@ -382,77 +426,4 @@ with tab3:
             ["nama", "Kategori", "harga", "Ulasan", "Rata-rata", "Bintang 1-2", "% bintang 1-2", "Catatan"]
         ].sort_values(["Bintang 1-2", "Ulasan"], ascending=False).head(200)
 
-        pi_list = out_df.index.tolist()
-        out_tampil = out_df.rename(columns={"nama": "Produk", "harga": "Harga (Rp)"})
-
-        event = st.dataframe(
-            out_tampil,
-            hide_index=True,
-            use_container_width=True,
-            height=480,
-            on_select="rerun",
-            selection_mode="single-row",
-            key=f"tabel_produk_klik_{st.session_state.df_ver}",
-            column_config={
-                "Harga (Rp)": st.column_config.NumberColumn(format="Rp%d"),
-                "Rata-rata": st.column_config.NumberColumn(format="%.2f"),
-                "% bintang 1-2": st.column_config.ProgressColumn(format="%.1f%%", min_value=0, max_value=100),
-            },
-        )
-
-        # Tangkap indeks baris yang diklik pengguna
-        if event and event.selection.rows:
-            idx_baris = event.selection.rows[0]
-            pi_terpilih = pi_list[idx_baris]
-            if st.session_state.pilih_pi != pi_terpilih:
-                st.session_state.pilih_pi = pi_terpilih
-                st.rerun()
-
-# Bukti konsistensi angka
-g_konsisten = pt[pt.tahun.between(y0, y1)].groupby("pi")[[1, 2, 3, 4, 5]].sum()
-g_konsisten = g_konsisten.join(prod[["c", "q"]])
-g_konsisten = g_konsisten[g_konsisten.c.isin(ic) & g_konsisten.q.isin(iq)]
-
-jalur_angka = [
-    ("Kartu ringkasan", n),
-    ("Grafik tren (jumlah semua bulan)", int(f.groupby("m")[[1, 2, 3, 4, 5]].sum().sum().sum())),
-    ("Donat (jumlah semua bintang)", sum(int(f[i].sum()) for i in range(1, 6))),
-    ("Batang kategori (jumlah semua kategori)", int(f.groupby("c")[[1, 2, 3, 4, 5]].sum().sum().sum())),
-    ("Heatmap (jumlah semua sel)", int(f.groupby(["c", "tahun"])[[1, 2, 3, 4, 5]].sum().sum().sum())),
-    ("Tabel produk (jumlah semua produk)", int(g_konsisten[[1, 2, 3, 4, 5]].sum().sum())),
-]
-
-semua_sama = len({v for _, v in jalur_angka}) == 1
-status_label = ":green[(konsisten)]" if semua_sama else ":red[(berbeda)]"
-
-with st.expander(f"Bukti konsistensi angka {status_label}", expanded=False):
-    df_konsisten = pd.DataFrame({
-        "VISUAL": [k for k, _ in jalur_angka],
-        "TOTAL ULASAN": [f"{v:,}".replace(",", ".") for _, v in jalur_angka],
-    })
-    st.dataframe(df_konsisten, hide_index=True, use_container_width=True)
-    if semua_sama:
-        st.markdown(":green[Semua jalur menghasilkan angka sama.]")
-    else:
-        st.markdown(":red[Terdapat perbedaan total antar jalur agregasi.]")
-
-# Kamus metrik
-kamus_items = [
-    ("Jumlah ulasan", "Banyaknya baris ulasan pembeli yang lolos filter. Satu baris = satu ulasan."),
-    ("Rata-rata rating", 'Jumlah bintang dibagi jumlah ulasan. Skala 1 sampai 5. Tanpa ulasan ditampilkan sebagai "-", bukan nol.'),
-    ("% negatif (bintang 1-2)", "Ulasan berbintang 1 atau 2 dibagi jumlah ulasan. Dipakai sebagai ukuran keluhan karena rata-rata rating nyaris selalu di atas 4,8."),
-    ("% netral", "Ulasan berbintang 3 dibagi jumlah ulasan."),
-    ("% positif", "Ulasan berbintang 4 atau 5 dibagi jumlah ulasan."),
-    ("Interval 95%", "Interval kepercayaan Wilson untuk proporsi negatif. Makin sempit, makin dapat dipercaya."),
-    ("Sampel kecil", f"Kurang dari {MIN_N} ulasan pada bulan atau sel heatmap (bulan seperti itu tidak digambar di grafik tren, sel diberi tanda *), dan kurang dari {PROD_MIN} ulasan pada satu produk (maksimal data hanya 20 ulasan per produk). Persentasenya tetap dihitung, tetapi tidak boleh dibandingkan langsung."),
-    ("Bulan parsial", "Bulan terakhir pada data, yang belum penuh (data berakhir pada tanggal yang tertera di pita kuning)."),
-    ("Rentang harga", "Lima kelompok harga produk dengan jumlah ulasan hampir sama (kuintil dari seluruh data)."),
-    ("Sumber dan cakupan", f"{meta['baris']:,}".replace(",", ".") + f" ulasan dari {len(prod):,}".replace(",", ".") + " produk setelah pembersihan (65.543 ulasan mentah; dibuang: 8.982 duplikat, 830 label bertentangan, 210 teks kosong, 9 teks terlalu panjang). Maksimal 20 ulasan per produk. Sentimen diturunkan dari bintang, bukan dari isi teks."),
-]
-
-with st.expander("Kamus metrik", expanded=False):
-    html_kamus = '<div class="kamus-grid">' + "".join(
-        f'<div class="kamus-term">{term}</div><div>{desc}</div>'
-        for term, desc in kamus_items
-    ) + "</div>"
-    st.markdown(html_kamus, unsafe_allow_html=True)
+  
