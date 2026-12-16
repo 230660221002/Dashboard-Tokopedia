@@ -193,6 +193,18 @@ if "df_ver" not in st.session_state:
     st.session_state.df_ver = 0
 
 
+def telusuri_kategori():
+    pts = st.session_state.get("bar_kat", {}).get("selection", {}).get("points", [])
+    if pts:
+        nama = pts[0].get("customdata")
+        nama = nama[0] if isinstance(nama, (list, tuple)) else nama
+        if nama in kat:
+            st.session_state.filter_kat = [nama]
+            st.session_state.pilih_pi = None
+            st.session_state.df_ver += 1
+            st.toast(f"Filter kategori diubah ke {nama}. Buka tab 3. Produk untuk melihat produk bermasalah.", icon="🔎")
+
+
 def reset_semua_filter():
     st.session_state.filter_kat = list(kat)
     st.session_state.filter_y0 = tahun_opsi[0]
@@ -296,14 +308,16 @@ with tab2:
         a, b = st.columns([3, 2])
         with a.container(border=True):
             st.markdown("**Persentase ulasan bintang 1-2 per kategori**")
-            st.markdown('<div class="cap">Warna menunjukkan tingkat keluhan (biru rendah, merah tinggi). Garis tipis = interval kepercayaan 95% (Wilson).</div>', unsafe_allow_html=True)
+            st.markdown('<div class="cap">Warna menunjukkan tingkat keluhan (biru rendah, merah tinggi). Garis tipis = interval kepercayaan 95% (Wilson). Klik batang untuk menelusuri ke produk di kategori itu.</div>', unsafe_allow_html=True)
             fig = go.Figure(go.Bar(
                 x=t.neg, y=[f"{k}  ({v:.2f}%)" for k, v in zip(t.Kategori, t.neg)], orientation="h",
                 marker=dict(color=t.neg, colorscale=SEV, cmin=0, cmax=max(t.neg.max(), 0.01), showscale=False),
                 error_x=dict(type="data", symmetric=False, array=t.hi - t.neg, arrayminus=t.neg - t.lo, color="#4A5568", thickness=1.2),
             ))
             fig.update_xaxes(ticksuffix="%")
-            st.plotly_chart(tata(fig, 380), use_container_width=True)
+            fig.update_traces(customdata=list(t.Kategori), selected=dict(marker=dict(opacity=1)), unselected=dict(marker=dict(opacity=.45)))
+            st.plotly_chart(tata(fig, 380), use_container_width=True, on_select=telusuri_kategori, key="bar_kat",
+                            selection_mode="points")
         with b.container(border=True):
             st.markdown("**Porsi ulasan per kategori**")
             st.markdown('<div class="cap">Seberapa besar tiap kategori dalam data terfilter.</div>', unsafe_allow_html=True)
@@ -413,18 +427,4 @@ with tab3:
             g_view = g_view[g_view.nama.str.lower().str.contains(cari.lower(), regex=False)]
 
         tot_produk = len(g_view)
-        tot_ulasan_p = int(g_view["Ulasan"].sum())
-        tot_neg_p = int(g_view["Bintang 1-2"].sum())
-
-        with t_kiri:
-            st.markdown("<div style='font-size:1.05rem; font-weight:700; color:#1E2A38;'>Produk dengan keluhan terbanyak</div>", unsafe_allow_html=True)
-            st.markdown(
-                f"<div style='font-size:0.84rem; color:#5B6B7F;'>"
-                f"{tot_produk:,}".replace(",", ".") + f" produk, {tot_ulasan_p:,}".replace(",", ".") +
-                f" ulasan, {tot_neg_p:,}".replace(",", ".") + " berbintang 1-2. Menampilkan 200 teratas. Klik baris untuk rincian."
-                f"</div>",
-                unsafe_allow_html=True,
-            )
-
-        g_view["Catatan"] = ["n kecil" if x < PROD_MIN else "" for x in g_view.Ulasan]
-        out_df = g_view.assign(Kategori=g_view.c.map(lambda i: kat[i]))
+        tot_ulasan_p = int(g_view["Ulas
