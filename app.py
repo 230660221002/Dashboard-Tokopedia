@@ -258,7 +258,7 @@ with tab2:
             st.plotly_chart(tata(fig, 380), use_container_width=True)
 
         with st.container(border=True):
-            st.markdown("**Peta panas: kategori x tahun (% bintang 1-2)**")
+            st.markdown("**Heatmap: kategori x tahun (% bintang 1-2)**")
             st.markdown(f'<div class="cap">Sel dengan kurang dari {MIN_N} ulasan dikosongkan.</div>', unsafe_allow_html=True)
             h = f.groupby(["c", "tahun"])[[1, 2, 3, 4, 5]].sum()
             h["n"] = h.sum(axis=1)
@@ -418,7 +418,7 @@ jalur_angka = [
     ("Grafik tren (jumlah semua bulan)", int(f.groupby("m")[[1, 2, 3, 4, 5]].sum().sum().sum())),
     ("Donat (jumlah semua bintang)", sum(int(f[i].sum()) for i in range(1, 6))),
     ("Batang kategori (jumlah semua kategori)", int(f.groupby("c")[[1, 2, 3, 4, 5]].sum().sum().sum())),
-    ("Peta panas (jumlah semua sel)", int(f.groupby(["c", "tahun"])[[1, 2, 3, 4, 5]].sum().sum().sum())),
+    ("Heatmap (jumlah semua sel)", int(f.groupby(["c", "tahun"])[[1, 2, 3, 4, 5]].sum().sum().sum())),
     ("Tabel produk (jumlah semua produk)", int(g_konsisten[[1, 2, 3, 4, 5]].sum().sum())),
 ]
 
@@ -444,7 +444,7 @@ kamus_items = [
     ("% netral", "Ulasan berbintang 3 dibagi jumlah ulasan."),
     ("% positif", "Ulasan berbintang 4 atau 5 dibagi jumlah ulasan."),
     ("Interval 95%", "Interval kepercayaan Wilson untuk proporsi negatif. Makin sempit, makin dapat dipercaya."),
-    ("Sampel kecil", f"Kurang dari {MIN_N} ulasan pada bulan atau sel peta panas (bulan seperti itu tidak digambar di grafik tren, sel diberi tanda *), dan kurang dari {PROD_MIN} ulasan pada satu produk (maksimal data hanya 20 ulasan per produk). Persentasenya tetap dihitung, tetapi tidak boleh dibandingkan langsung."),
+    ("Sampel kecil", f"Kurang dari {MIN_N} ulasan pada bulan atau sel heatmap (bulan seperti itu tidak digambar di grafik tren, sel diberi tanda *), dan kurang dari {PROD_MIN} ulasan pada satu produk (maksimal data hanya 20 ulasan per produk). Persentasenya tetap dihitung, tetapi tidak boleh dibandingkan langsung."),
     ("Bulan parsial", "Bulan terakhir pada data, yang belum penuh (data berakhir pada tanggal yang tertera di pita kuning)."),
     ("Rentang harga", "Lima kelompok harga produk dengan jumlah ulasan hampir sama (kuintil dari seluruh data)."),
     ("Sumber dan cakupan", f"{meta['baris']:,}".replace(",", ".") + f" ulasan dari {len(prod):,}".replace(",", ".") + " produk setelah pembersihan (65.543 ulasan mentah; dibuang: 8.982 duplikat, 830 label bertentangan, 210 teks kosong, 9 teks terlalu panjang). Maksimal 20 ulasan per produk. Sentimen diturunkan dari bintang, bukan dari isi teks."),
