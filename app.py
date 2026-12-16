@@ -418,7 +418,7 @@ jalur_angka = [
     ("Grafik tren (jumlah semua bulan)", int(f.groupby("m")[[1, 2, 3, 4, 5]].sum().sum().sum())),
     ("Donat (jumlah semua bintang)", sum(int(f[i].sum()) for i in range(1, 6))),
     ("Batang kategori (jumlah semua kategori)", int(f.groupby("c")[[1, 2, 3, 4, 5]].sum().sum().sum())),
-    ("Peta panas (jumlah semua sel)", int(f.groupby(["c", "tahun"])[[1, 2, 3, 4, 5]].sum().sum().sum())),
+    ("Heatmap (jumlah semua sel)", int(f.groupby(["c", "tahun"])[[1, 2, 3, 4, 5]].sum().sum().sum())),
     ("Tabel produk (jumlah semua produk)", int(g_konsisten[[1, 2, 3, 4, 5]].sum().sum())),
 ]
 
