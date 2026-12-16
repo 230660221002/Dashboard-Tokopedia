@@ -427,4 +427,62 @@ with tab3:
             g_view = g_view[g_view.nama.str.lower().str.contains(cari.lower(), regex=False)]
 
         tot_produk = len(g_view)
-        tot_ulasan_p = int(g_view["Ulas
+        tot_ulasan_p = int(g_view["Ulasan"].sum())
+        tot_neg_p = int(g_view["Bintang 1-2"].sum())
+
+        with t_kiri:
+            st.markdown("<div style='font-size:1.05rem; font-weight:700; color:#1E2A38;'>Produk dengan keluhan terbanyak</div>", unsafe_allow_html=True)
+            st.markdown(
+                f"<div style='font-size:0.84rem; color:#5B6B7F;'>"
+                f"{tot_produk:,}".replace(",", ".") + f" produk, {tot_ulasan_p:,}".replace(",", ".") +
+                f" ulasan, {tot_neg_p:,}".replace(",", ".") + " berbintang 1-2. Menampilkan 200 teratas. Klik baris untuk rincian."
+                f"</div>",
+                unsafe_allow_html=True,
+            )
+
+        g_view["Catatan"] = ["n kecil" if x < PROD_MIN else "" for x in g_view.Ulasan]
+        out_df = g_view.assign(Kategori=g_view.c.map(lambda i: kat[i]))
+        cols = ["nama", "Kategori", "harga", "Ulasan", "Rata-rata", "Bintang 1-2", "% bintang 1-2", "Catatan"]
+        out = out_df[cols].sort_values(["Bintang 1-2", "Ulasan"], ascending=False).head(200)
+        idx = list(out.index)
+        out = out.rename(columns={"nama": "Produk", "harga": "Harga (Rp)"})
+        ev = st.dataframe(out, hide_index=True, use_container_width=True, height=420, on_select="rerun",
+                          selection_mode="single-row", key=f"df_{st.session_state.df_ver}",
+                          column_config={
+                              "Harga (Rp)": st.column_config.NumberColumn(format="%d"),
+                              "Rata-rata": st.column_config.NumberColumn(format="%.2f"),
+                              "% bintang 1-2": st.column_config.ProgressColumn(format="%.1f%%", min_value=0, max_value=100)})
+        rows_sel = ev.selection.rows if ev and ev.selection else []
+        if rows_sel:
+            pilih = idx[rows_sel[0]]
+            if pilih != st.session_state.pilih_pi:
+                st.session_state.pilih_pi = pilih
+                st.rerun()
+
+
+# --- BUKTI KONSISTENSI ANGKA ---
+def jalur_hitung():
+    mm = f[[1, 2, 3, 4, 5]]
+    kartu = n
+    tren = int(f.groupby("m")[[1, 2, 3, 4, 5]].sum().sum().sum())
+    donat = int(sum(f[i].sum() for i in range(1, 6)))
+    kategori = int(sum(ringkas(f[f.c == i])[0] for i in ic))
+    peta = int(f.groupby(["c", "tahun"])[[1, 2, 3, 4, 5]].sum().sum().sum())
+    gp = pt[pt.tahun.between(y0, y1)].groupby("pi")[[1, 2, 3, 4, 5]].sum().join(prod[["c", "q"]])
+    gp = gp[gp.c.isin(ic) & gp.q.isin(iq)]
+    produk = int(gp[[1, 2, 3, 4, 5]].sum().sum())
+    return {"Kartu ringkasan": kartu, "Grafik tren (jumlah semua bulan)": tren,
+            "Donat (jumlah semua bintang)": donat, "Batang kategori (jumlah semua kategori)": kategori,
+            "Peta panas (jumlah semua sel)": peta, "Tabel produk (jumlah semua produk)": produk}
+
+
+_j = jalur_hitung()
+_ok = len(set(_j.values())) == 1
+with st.expander("Bukti konsistensi angka (filter yang sama, enam jalur hitung berbeda) " + ("- konsisten" if _ok else "- TIDAK konsisten")):
+    st.dataframe(pd.DataFrame({"Visual": list(_j.keys()), "Total ulasan": list(_j.values())}),
+                 hide_index=True, use_container_width=True,
+                 column_config={"Total ulasan": st.column_config.NumberColumn(format="%d")})
+    if _ok:
+        st.success("Semua jalur menghasilkan angka sama.")
+    else:
+        st.error("Ada selisih antar visual, periksa data.")
