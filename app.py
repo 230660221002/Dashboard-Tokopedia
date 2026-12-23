@@ -280,8 +280,15 @@ with tab1:
             bln["rata"] = bln.neg.rolling(6, min_periods=3).mean()
             fig = go.Figure()
             fig.add_bar(x=bln.tanggal, y=bln.n, name="Jumlah ulasan", marker_color="rgba(127,156,195,.35)", yaxis="y2")
+            bln["simbol"] = ["circle-open" if i == len(bln) - 1 else "circle" for i in range(len(bln))]
+            bln["ukuran"] = [8 if i == len(bln) - 1 else 5 for i in range(len(bln))]
+            bln["catatan"] = ["Bulan parsial (data s.d. " + meta["tanggal_maks"] + ")" if i == len(bln) - 1 else "" for i in range(len(bln))]
             fig.add_scatter(x=bln.tanggal, y=bln.neg, name="% negatif", mode="lines+markers",
-                            line=dict(color=RED, width=2), marker=dict(size=5))
+                line=dict(color=RED, width=2),
+                marker=dict(symbol=bln.simbol, size=bln.ukuran, line=dict(color=RED, width=2)),
+                customdata=bln.catatan,
+                hovertemplate="%{x|%b %Y}: %{y:.2f}%<br>%{customdata}<extra></extra>")
+
             fig.add_scatter(x=bln.tanggal, y=bln.rata, name="Rata-rata bergerak 6 bulan", mode="lines",
                             line=dict(color=NAVY, width=3, dash="dot"))
             fig.update_layout(yaxis=dict(title="% negatif", ticksuffix="%"),
