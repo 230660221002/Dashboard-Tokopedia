@@ -491,33 +491,25 @@ with st.expander("Bukti konsistensi angka (filter yang sama, enam jalur hitung b
 with st.expander("Kamus metrik"):
     st.markdown(
         """<div class="kamus-grid">
-        <div class="kamus-term">Jumlah ulasan</div>
-        <div>Banyak baris ulasan yang lolos filter (sumber: <code>review_id</code>).</div>
-
-        <div class="kamus-term">Rata-rata rating</div>
-        <div>Jumlah bintang dibagi jumlah ulasan. Tanpa ulasan ditampilkan &quot;-&quot;, bukan 0 (sumber: <code>rating</code>).</div>
-
-        <div class="kamus-term">% negatif</div>
-        <div>Ulasan bintang 1 dan 2 dibagi jumlah ulasan &times; 100 (sumber: <code>rating</code>).</div>
-
-        <div class="kamus-term">% netral</div>
-        <div>Ulasan bintang 3 dibagi jumlah ulasan &times; 100 (sumber: <code>rating</code>).</div>
-
-        <div class="kamus-term">% positif</div>
-        <div>Ulasan bintang 4 dan 5 dibagi jumlah ulasan &times; 100 (sumber: <code>rating</code>).</div>
-
-        <div class="kamus-term">Interval 95% (Wilson)</div>
-        <div>Interval kepercayaan proporsi negatif: (p + z&sup2;/2n &plusmn; z&radic;(p(1&minus;p)/n + z&sup2;/4n&sup2;)) / (1 + z&sup2;/n), dengan z = 1,96 (sumber: <code>rating</code>).</div>
-
-        <div class="kamus-term">Sampel kecil</div>
-        <div>Kurang dari 30 ulasan (bulan pada grafik tren atau sel Heatmap) atau kurang dari 10 ulasan (produk).</div>
-
-        <div class="kamus-term">Rentang harga</div>
-        <div>Lima kelompok (kuintil) dengan jumlah ulasan hampir sama. Batas: Rp25.700, Rp60.000, Rp125.700, Rp288.108 (sumber: <code>product_price</code>).</div>
-
-        <div class="kamus-term">Bulan parsial</div>
-        <div>Bulan terakhir yang datanya belum penuh (data berakhir 12 Desember 2025; sumber: <code>review_date</code>).</div>
-        </div>""",
+<div class="kamus-term">Jumlah ulasan</div>
+<div>Banyak baris ulasan yang lolos filter (sumber: <code>review_id</code>).</div>
+<div class="kamus-term">Rata-rata rating</div>
+<div>Jumlah bintang dibagi jumlah ulasan. Tanpa ulasan ditampilkan "-", bukan 0 (sumber: <code>rating</code>).</div>
+<div class="kamus-term">% negatif</div>
+<div>Ulasan bintang 1 dan 2 dibagi jumlah ulasan &times; 100 (sumber: <code>rating</code>).</div>
+<div class="kamus-term">% netral</div>
+<div>Ulasan bintang 3 dibagi jumlah ulasan &times; 100 (sumber: <code>rating</code>).</div>
+<div class="kamus-term">% positif</div>
+<div>Ulasan bintang 4 dan 5 dibagi jumlah ulasan &times; 100 (sumber: <code>rating</code>).</div>
+<div class="kamus-term">Interval 95% (Wilson)</div>
+<div>Interval kepercayaan proporsi negatif: (p + z&sup2;/2n &plusmn; z&radic;(p(1&minus;p)/n + z&sup2;/4n&sup2;)) / (1 + z&sup2;/n), dengan z = 1,96 (sumber: <code>rating</code>).</div>
+<div class="kamus-term">Sampel kecil</div>
+<div>Kurang dari 30 ulasan (bulan pada grafik tren atau sel Heatmap) atau kurang dari 10 ulasan (produk).</div>
+<div class="kamus-term">Rentang harga</div>
+<div>Lima kelompok (kuintil) dengan jumlah ulasan hampir sama. Batas: Rp25.700, Rp60.000, Rp125.700, Rp288.108 (sumber: <code>product_price</code>).</div>
+<div class="kamus-term">Bulan parsial</div>
+<div>Bulan terakhir yang datanya belum penuh (data berakhir 12 Desember 2025; sumber: <code>review_date</code>).</div>
+</div>""",
         unsafe_allow_html=True,
     )
 
