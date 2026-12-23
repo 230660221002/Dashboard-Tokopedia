@@ -27,6 +27,8 @@ header[data-testid="stHeader"]{background:transparent}
  padding:22px 28px;margin-bottom:14px}
 .hero h1{color:#fff;font-size:1.65rem;margin:0 0 4px 0;padding:0;font-weight:700}
 .hero p{margin:0;color:#D5E0EE;font-size:.92rem}
+.pita-kuning{background:#FEF9E7;border-left:4px solid #D97706;color:#78350F;padding:10px 14px;
+ border-radius:6px;font-size:0.88rem;margin-bottom:14px;line-height:1.45}
 [data-testid="stMetric"]{background:#fff;border:1px solid #E1E7EF;border-radius:12px;padding:14px 18px;
  box-shadow:0 1px 2px rgba(20,40,70,.05)}
 [data-testid="stMetricLabel"] p{color:#5B6B7F;font-size:.82rem;font-weight:600;text-transform:uppercase;letter-spacing:.03em}
@@ -217,6 +219,9 @@ def reset_semua_filter():
 st.markdown(f"""<div class="hero"><h1>Dasbor Ulasan Tokopedia</h1>
 <p>{meta['baris']:,} ulasan pembeli &middot; {meta['tanggal_min']} s.d. {meta['tanggal_maks']} &middot;
 Sumber: {meta['sumber']} (sudah dibersihkan)</p></div>""", unsafe_allow_html=True)
+
+st.markdown(f"""<div class="pita-kuning"><strong>Catatan periode data:</strong> Data berakhir pada <strong>{meta['tanggal_maks']}</strong>.
+Bulan terakhir (Desember 2025) adalah bulan parsial, dan ulasan setelah tanggal tersebut belum tercakup.</div>""", unsafe_allow_html=True)
 
 with st.container(border=True):
     pilih_kat = st.pills("Kategori produk", kat, selection_mode="multi", key="filter_kat") or kat
@@ -473,7 +478,7 @@ def jalur_hitung():
     produk = int(gp[[1, 2, 3, 4, 5]].sum().sum())
     return {"Kartu ringkasan": kartu, "Grafik tren (jumlah semua bulan)": tren,
             "Donat (jumlah semua bintang)": donat, "Batang kategori (jumlah semua kategori)": kategori,
-            "Peta panas (jumlah semua sel)": peta, "Tabel produk (jumlah semua produk)": produk}
+            "Heatmap (jumlah semua sel)": peta, "Tabel produk (jumlah semua produk)": produk}
 
 
 _j = jalur_hitung()
@@ -512,4 +517,3 @@ with st.expander("Kamus metrik"):
 </div>""",
         unsafe_allow_html=True,
     )
-
