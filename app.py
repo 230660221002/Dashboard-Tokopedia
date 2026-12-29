@@ -295,7 +295,7 @@ with st.container(horizontal=True, vertical_alignment="center"):
     st.button("Atur ulang semua filter", key="reset_semua_filter", on_click=reset_semua_filter)
     st.markdown(f"<div style='color:#5B6B7F; font-size:0.86rem; white-space:nowrap;'>{n:,}".replace(",", ".") + " ulasan sesuai filter</div>", unsafe_allow_html=True)
 
-tab1, tab2, tab3, tab4 = st.tabs(["1. Ringkasan", "2. Kategori", "3. Produk", "4. WordCloud"])
+tab1, tab2, tab3 = st.tabs(["1. Ringkasan", "2. Kategori", "3. Produk"])
 
 with tab1:
     if n == 0:
@@ -347,6 +347,73 @@ with tab1:
                                    marker=dict(colors=[STAR[i] for i in range(1, 6)]),
                                    textinfo="percent", textposition="outside"))
             st.plotly_chart(tata(fig, 400), use_container_width=True)
+
+        # --- WORDCLOUD DI TAB RINGKASAN ---
+        with st.container(border=True):
+            st.markdown("**WordCloud ulasan pembeli**")
+            st.markdown(
+                '<div class="cap">Kata yang paling sering muncul pada teks ulasan sesuai filter kategori, tahun, dan sentimen.</div>',
+                unsafe_allow_html=True,
+            )
+
+            df_teks = muat_teks_ulasan()
+            if df_teks is None:
+                st.info(
+                    "File sumber teks ulasan (`dataset_tokopedia_2025_diperbaiki.csv`) belum ditemukan di folder proyek atau `data/`. "
+                    "Letakkan file CSV tersebut agar WordCloud dapat dibuat secara otomatis."
+                )
+            else:
+                wc_col1, wc_col2 = st.columns([2, 1])
+                with wc_col1:
+                    sentimen_wc = st.radio(
+                        "Filter sentimen untuk WordCloud",
+                        ["Semua ulasan", "Negatif (bintang 1-2)", "Netral (bintang 3)", "Positif (bintang 4-5)"],
+                        horizontal=True,
+                        key="wc_sentimen",
+                    )
+                with wc_col2:
+                    max_kata = st.slider("Maksimal kata", min_value=30, max_value=150, value=80, step=10, key="wc_max")
+
+                sub = df_teks.copy()
+                if "kategori" in sub.columns:
+                    sub = sub[sub["kategori"].isin(pilih_kat)]
+                if "tahun" in sub.columns:
+                    sub = sub[sub["tahun"].between(y0, y1)]
+                if "rating" in sub.columns:
+                    if sentimen_wc == "Negatif (bintang 1-2)":
+                        sub = sub[sub["rating"].isin([1, 2])]
+                    elif sentimen_wc == "Netral (bintang 3)":
+                        sub = sub[sub["rating"] == 3]
+                    elif sentimen_wc == "Positif (bintang 4-5)":
+                        sub = sub[sub["rating"].isin([4, 5])]
+
+                if len(sub) > 5000:
+                    sub = sub.sample(5000, random_state=42)
+
+                gabungan_teks = " ".join(sub["teks"].tolist()).lower()
+                gabungan_teks = re.sub(r"[^a-zA-Z\s]", " ", gabungan_teks)
+
+                if len(gabungan_teks.strip()) < 10:
+                    st.warning("Teks ulasan tidak cukup untuk membentuk WordCloud pada kombinasi filter ini.")
+                else:
+                    colormap = "Reds" if "Negatif" in sentimen_wc else "Blues"
+                    wc = WordCloud(
+                        width=1000,
+                        height=400,
+                        background_color="white",
+                        stopwords=STOPWORDS_ID,
+                        max_words=max_kata,
+                        colormap=colormap,
+                        collocations=False,
+                    ).generate(gabungan_teks)
+
+                    fig_wc, ax_wc = plt.subplots(figsize=(10, 4))
+                    ax_wc.imshow(wc, interpolation="bilinear")
+                    ax_wc.axis("off")
+                    plt.tight_layout(pad=0)
+                    st.pyplot(fig_wc, use_container_width=True)
+                    plt.close(fig_wc)
+                    st.caption(f"Menampilkan WordCloud dari {len(sub):,} sampel ulasan.".replace(",", "."))
 
 with tab2:
     rows = []
@@ -514,69 +581,6 @@ with tab3:
             if pilih != st.session_state.pilih_pi:
                 st.session_state.pilih_pi = pilih
                 st.rerun()
-
-with tab4:
-    with st.container(border=True):
-        st.markdown("**WordCloud ulasan pembeli**")
-        st.markdown('<div class="cap">Kata yang paling sering muncul pada teks ulasan sesuai filter kategori, tahun, dan sentimen.</div>', unsafe_allow_html=True)
-
-        df_teks = muat_teks_ulasan()
-        if df_teks is None:
-            st.info(
-                "File sumber teks ulasan (`dataset_tokopedia_2025_diperbaiki.csv`) belum ditemukan di folder proyek atau `data/`. "
-                "Letakkan file CSV tersebut agar WordCloud dapat dibuat secara otomatis."
-            )
-        else:
-            wc_col1, wc_col2 = st.columns([2, 1])
-            with wc_col1:
-                sentimen_wc = st.radio(
-                    "Filter sentimen untuk WordCloud",
-                    ["Semua ulasan", "Negatif (bintang 1-2)", "Netral (bintang 3)", "Positif (bintang 4-5)"],
-                    horizontal=True,
-                )
-            with wc_col2:
-                max_kata = st.slider("Maksimal kata", min_value=30, max_value=150, value=80, step=10)
-
-            sub = df_teks.copy()
-            if "kategori" in sub.columns:
-                sub = sub[sub["kategori"].isin(pilih_kat)]
-            if "tahun" in sub.columns:
-                sub = sub[sub["tahun"].between(y0, y1)]
-            if "rating" in sub.columns:
-                if sentimen_wc == "Negatif (bintang 1-2)":
-                    sub = sub[sub["rating"].isin([1, 2])]
-                elif sentimen_wc == "Netral (bintang 3)":
-                    sub = sub[sub["rating"] == 3]
-                elif sentimen_wc == "Positif (bintang 4-5)":
-                    sub = sub[sub["rating"].isin([4, 5])]
-
-            if len(sub) > 5000:
-                sub = sub.sample(5000, random_state=42)
-
-            gabungan_teks = " ".join(sub["teks"].tolist()).lower()
-            gabungan_teks = re.sub(r"[^a-zA-Z\s]", " ", gabungan_teks)
-
-            if len(gabungan_teks.strip()) < 10:
-                st.warning("Teks ulasan tidak cukup untuk membentuk WordCloud pada kombinasi filter ini.")
-            else:
-                colormap = "Reds" if "Negatif" in sentimen_wc else "Blues"
-                wc = WordCloud(
-                    width=1000,
-                    height=450,
-                    background_color="white",
-                    stopwords=STOPWORDS_ID,
-                    max_words=max_kata,
-                    colormap=colormap,
-                    collocations=False,
-                ).generate(gabungan_teks)
-
-                fig_wc, ax_wc = plt.subplots(figsize=(10, 4.5))
-                ax_wc.imshow(wc, interpolation="bilinear")
-                ax_wc.axis("off")
-                plt.tight_layout(pad=0)
-                st.pyplot(fig_wc, use_container_width=True)
-                plt.close(fig_wc)
-                st.caption(f"Menampilkan WordCloud dari {len(sub):,} sampel ulasan.".replace(",", "."))
 
 
 # --- BUKTI KONSISTENSI ANGKA ---
