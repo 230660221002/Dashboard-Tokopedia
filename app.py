@@ -1,13 +1,16 @@
 """Dasbor Ulasan Tokopedia (Streamlit native).
-Data: data/data.json dan data/produk.json (dibangun bangun_data_dasbor.py dari tokopedia_product_reviews_2025.csv)."""
+Data: data/data.json dan data/produk.json (dibangun bangun_data_dasbor.py dari tokopedia_product_reviews_2025.csv).
+Opsional WordCloud: tokopedia_product_reviews_2025.csv di root proyek atau folder data/."""
 import json
 import re
 from pathlib import Path
 
+import matplotlib.pyplot as plt
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
+from wordcloud import WordCloud
 
 st.set_page_config(page_title="Dasbor Ulasan Tokopedia", page_icon="📊", layout="wide",
                    initial_sidebar_state="collapsed")
@@ -16,6 +19,15 @@ MIN_N, PROD_MIN = 30, 10
 NAVY, RED, MUTED = "#2F4B6E", "#C2452D", "#8A97A8"
 STAR = {1: "#C2452D", 2: "#E8896F", 3: "#C5CDD8", 4: "#7F9CC3", 5: "#2F4B6E"}
 SEV = [[0, "#7F9CC3"], [0.5, "#F2C48D"], [1, "#C2452D"]]
+
+STOPWORDS_ID = {
+    "yang", "dan", "di", "ke", "dari", "ini", "itu", "untuk", "dengan", "nya",
+    "tidak", "ga", "gak", "yg", "juga", "saya", "aku", "sudah", "udah", "ada",
+    "bisa", "lebih", "sangat", "banget", "ya", "aja", "lagi", "sama", "tapi",
+    "buat", "karena", "kalau", "kalo", "barang", "produk", "toko", "beli",
+    "order", "pesan", "pesanan", "terima", "kasih", "makasih", "kak", "min",
+    "ok", "oke", "sip", "mantap", "bagus", "sesuai", "cepat", "aman"
+}
 
 st.markdown("""<style>
 :root {
@@ -143,6 +155,36 @@ def muat():
     return d, cube, prod, pt
 
 
+@st.cache_data
+def muat_teks_ulasan():
+    kandidat = [
+        Path(__file__).parent / "tokopedia_product_reviews_2025.csv",
+        DATA / "tokopedia_product_reviews_2025.csv",
+    ]
+    path_csv = next((p for p in kandidat if p.exists()), None)
+    if path_csv is None:
+        return None
+    df = pd.read_csv(path_csv)
+    col_map = {}
+    for c in df.columns:
+        cl = c.lower()
+        if "review_text" in cl or "text" in cl or "ulasan" in cl or "komentar" in cl:
+            col_map[c] = "teks"
+        elif "rating" in cl or "bintang" in cl:
+            col_map[c] = "rating"
+        elif "category" in cl or "kategori" in cl:
+            col_map[c] = "kategori"
+        elif "date" in cl or "tanggal" in cl:
+            col_map[c] = "tanggal"
+    df = df.rename(columns=col_map)
+    if "teks" not in df.columns:
+        return None
+    df["teks"] = df["teks"].fillna("").astype(str)
+    if "tanggal" in df.columns:
+        df["tahun"] = pd.to_datetime(df["tanggal"], errors="coerce").dt.year
+    return df
+
+
 def ringkas(df):
     n = int(df[[1, 2, 3, 4, 5]].sum().sum())
     neg = int(df[1].sum() + df[2].sum())
@@ -251,7 +293,7 @@ with st.container(horizontal=True, vertical_alignment="center"):
     st.button("Atur ulang semua filter", key="reset_semua_filter", on_click=reset_semua_filter)
     st.markdown(f"<div style='color:#5B6B7F; font-size:0.86rem; white-space:nowrap;'>{n:,}".replace(",", ".") + " ulasan sesuai filter</div>", unsafe_allow_html=True)
 
-tab1, tab2, tab3 = st.tabs(["1. Ringkasan", "2. Kategori", "3. Produk"])
+tab1, tab2, tab3, tab4 = st.tabs(["1. Ringkasan", "2. Kategori", "3. Produk", "4. WordCloud"])
 
 with tab1:
     if n == 0:
@@ -470,6 +512,69 @@ with tab3:
             if pilih != st.session_state.pilih_pi:
                 st.session_state.pilih_pi = pilih
                 st.rerun()
+
+with tab4:
+    with st.container(border=True):
+        st.markdown("**WordCloud ulasan pembeli**")
+        st.markdown('<div class="cap">Kata yang paling sering muncul pada teks ulasan sesuai filter kategori, tahun, dan sentimen.</div>', unsafe_allow_html=True)
+
+        df_teks = muat_teks_ulasan()
+        if df_teks is None:
+            st.info(
+                "File sumber teks ulasan (`tokopedia_product_reviews_2025.csv`) belum ditemukan di folder proyek atau `data/`. "
+                "Letakkan file CSV tersebut agar WordCloud dapat dibuat secara otomatis."
+            )
+        else:
+            wc_col1, wc_col2 = st.columns([2, 1])
+            with wc_col1:
+                sentimen_wc = st.radio(
+                    "Filter sentimen untuk WordCloud",
+                    ["Semua ulasan", "Negatif (bintang 1-2)", "Netral (bintang 3)", "Positif (bintang 4-5)"],
+                    horizontal=True,
+                )
+            with wc_col2:
+                max_kata = st.slider("Maksimal kata", min_value=30, max_value=150, value=80, step=10)
+
+            sub = df_teks.copy()
+            if "kategori" in sub.columns:
+                sub = sub[sub["kategori"].isin(pilih_kat)]
+            if "tahun" in sub.columns:
+                sub = sub[sub["tahun"].between(y0, y1)]
+            if "rating" in sub.columns:
+                if sentimen_wc == "Negatif (bintang 1-2)":
+                    sub = sub[sub["rating"].isin([1, 2])]
+                elif sentimen_wc == "Netral (bintang 3)":
+                    sub = sub[sub["rating"] == 3]
+                elif sentimen_wc == "Positif (bintang 4-5)":
+                    sub = sub[sub["rating"].isin([4, 5])]
+
+            if len(sub) > 5000:
+                sub = sub.sample(5000, random_state=42)
+
+            gabungan_teks = " ".join(sub["teks"].tolist()).lower()
+            gabungan_teks = re.sub(r"[^a-zA-Z\s]", " ", gabungan_teks)
+
+            if len(gabungan_teks.strip()) < 10:
+                st.warning("Teks ulasan tidak cukup untuk membentuk WordCloud pada kombinasi filter ini.")
+            else:
+                colormap = "Reds" if "Negatif" in sentimen_wc else "Blues"
+                wc = WordCloud(
+                    width=1000,
+                    height=450,
+                    background_color="white",
+                    stopwords=STOPWORDS_ID,
+                    max_words=max_kata,
+                    colormap=colormap,
+                    collocations=False,
+                ).generate(gabungan_teks)
+
+                fig_wc, ax_wc = plt.subplots(figsize=(10, 4.5))
+                ax_wc.imshow(wc, interpolation="bilinear")
+                ax_wc.axis("off")
+                plt.tight_layout(pad=0)
+                st.pyplot(fig_wc, use_container_width=True)
+                plt.close(fig_wc)
+                st.caption(f"Menampilkan WordCloud dari {len(sub):,} sampel ulasan.".replace(",", "."))
 
 
 # --- BUKTI KONSISTENSI ANGKA ---
