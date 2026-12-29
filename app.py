@@ -1,6 +1,6 @@
 """Dasbor Ulasan Tokopedia (Streamlit native).
-Data: data/data.json dan data/produk.json (dibangun bangun_data_dasbor.py dari tokopedia_product_reviews_2025.csv).
-Opsional WordCloud: tokopedia_product_reviews_2025.csv di root proyek atau folder data/."""
+Data: data/data.json dan data/produk.json (dibangun bangun_data_dasbor.py dari dataset_tokopedia_2025_diperbaiki.csv).
+Opsional WordCloud: dataset_tokopedia_2025_diperbaiki.csv di root proyek atau folder data/."""
 import json
 import re
 from pathlib import Path
@@ -158,6 +158,8 @@ def muat():
 @st.cache_data
 def muat_teks_ulasan():
     kandidat = [
+        Path(__file__).parent / "dataset_tokopedia_2025_diperbaiki.csv",
+        DATA / "dataset_tokopedia_2025_diperbaiki.csv",
         Path(__file__).parent / "tokopedia_product_reviews_2025.csv",
         DATA / "tokopedia_product_reviews_2025.csv",
     ]
@@ -521,7 +523,7 @@ with tab4:
         df_teks = muat_teks_ulasan()
         if df_teks is None:
             st.info(
-                "File sumber teks ulasan (`tokopedia_product_reviews_2025.csv`) belum ditemukan di folder proyek atau `data/`. "
+                "File sumber teks ulasan (`dataset_tokopedia_2025_diperbaiki.csv`) belum ditemukan di folder proyek atau `data/`. "
                 "Letakkan file CSV tersebut agar WordCloud dapat dibuat secara otomatis."
             )
         else:
